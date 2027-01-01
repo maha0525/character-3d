@@ -21,7 +21,7 @@ def interpolate(rows, steps):
     """Shape-preserving cubic interpolation, no overrun at tips or local extrema."""
     values = [tuple(r) for r in rows]
     if len(values) < 2 or steps < 1 or len(set(map(len, values))) != 1:
-        raise ValueError("需提供至少两行等长的控制数据，steps 至少为 1")
+        raise ValueError("同じ長さの制御データを少なくとも2行指定し、steps は1以上であること")
     slopes = [tuple(y - x for x, y in zip(a, b)) for a, b in zip(values, values[1:])]
     tangents = [slopes[0]]
     for a, b in zip(slopes, slopes[1:]):
@@ -41,7 +41,7 @@ def _join_rows(name, rows, material, collection, *, wrap, caps):
     n = len(rows[0]) if rows else 0
     minimum = 3 if wrap else 2
     if len(rows) < 2 or n < minimum or any(len(r) != n for r in rows):
-        raise ValueError(f"需要至少两行，每行等长且不少于 {minimum} 个点")
+        raise ValueError(f"少なくとも2行が必要で、各行は同じ長さかつ {minimum} 点以上であること")
     points = [tuple(p) for row in rows for p in row]
     faces = []
     for base in range(0, len(points)-n, n):
@@ -96,17 +96,17 @@ def silhouette_volume(masks, box, lower, counts, step, *, observe=None):
     box, lower = np.asarray(box, dtype=float), np.asarray(lower, dtype=float)
     if (box.shape != (4,) or lower.shape != (3,) or not np.isfinite(box).all()
             or not np.isfinite(lower).all() or box[3] <= 0 or not isfinite(step) or step <= 0):
-        raise ValueError("需要有效的正交画框、网格起点和正的体素边长")
+        raise ValueError("有効な平行投影フレーム、グリッド起点、正のボクセル辺長が必要")
     if len(counts) != 3 or any(not isinstance(n, (int, np.integer)) or n < 1 for n in counts):
-        raise ValueError("counts 要按 X、Y、Z 给出三个正整数")
+        raise ValueError("counts は X、Y、Z の順に3つの正の整数を指定すること")
     if len(masks) < 2:
-        raise ValueError("多视图裁切需要至少两个已配准的机位")
+        raise ValueError("マルチビュー切り出しには位置合わせ済みのカメラアングルが少なくとも2つ必要")
     views = []
     for name, data in masks.items():
         mask = np.asarray(data)
         if (mask.ndim != 2 or not mask.size or mask.shape[0] != mask.shape[1]
                 or not np.isin(mask, (-1, 0, 1)).all()):
-            raise ValueError(f"{name} 需要方形分区图，未知 -1、外部 0、内部 1")
+            raise ValueError(f"{name} には正方形マスク（不明 -1、外部 0、内部 1）が必要")
         right, up, _ = axes(name)
         views.append((name, mask, right, up))
 
@@ -142,7 +142,7 @@ def strand_frames(name, path, steps=5, axis=(1, 0, 0)):
     for i, (p, row) in enumerate(zip(points, samples)):
         tangent = (points[min(i+1, len(points)-1)] - points[max(0, i-1)]).normalized()
         if tangent.length_squared < 1e-10:
-            raise ValueError(f"{name}: 路径点重叠或反向折回，检查位置 {i}")
+            raise ValueError(f"{name}: パス点が重複しているか逆方向に折り返している（位置 {i} を確認）")
         if prev is not None:
             width_axis = prev.rotation_difference(tangent) @ width_axis
         width_axis -= tangent * tangent.dot(width_axis)
@@ -174,7 +174,7 @@ def hair_lock(name, path, material=None, *, details=(), steps=5, sides=16,
     """
     frames = list(strand_frames(name, path, steps, axis))
     if sides < 3 or any(min(x.length, y.length) <= 0 for _, x, y in frames):
-        raise ValueError("发束截面宽厚必须为正，每环至少 3 个点")
+        raise ValueError("髪束の断面幅・厚みは正の値で、各リングは3点以上必要")
     rows = [[p+x*cos(tau*j/sides)+y*sin(tau*j/sides) for j in range(sides)]
             for p, x, y in frames]
     body = rings(name, rows, material, collection=collection)
@@ -185,7 +185,7 @@ def hair_lock(name, path, material=None, *, details=(), steps=5, sides=16,
         for i in range(1, len(frames)):
             dist.append(dist[-1]+(frames[i][0]-frames[i-1][0]).length)
         if dist[-1] <= 0:
-            raise ValueError("发束路径长度为零")
+            raise ValueError("髪束のパス長がゼロ")
         # Develop each section by its actual perimeter, so tapered tips don't
         # inherit the texture width of the fattest part of the lock.
         arcs = []
@@ -214,7 +214,7 @@ def hair_lock(name, path, material=None, *, details=(), steps=5, sides=16,
     strokes = []
     for label, angle, ratio, mat in details:
         if ratio <= 0:
-            raise ValueError("附属线宽度必须为正")
+            raise ValueError("付属ラインの幅は正の値であること")
         a = radians(angle)
         fine = []
         for p,x,y in frames:
@@ -229,18 +229,18 @@ def hair_lock(name, path, material=None, *, details=(), steps=5, sides=16,
 def _bezier_rows(guide):
     """Control polygon in guide-local space, with independent width, thickness and roll."""
     if guide.type != "CURVE" or len(guide.data.splines) != 1:
-        raise ValueError("需要一条贝塞尔导向线")
+        raise ValueError("ベジェガイドラインを1本指定すること")
     spline = guide.data.splines[0]
     pts = spline.bezier_points
     depth = guide["half_depth"]
     steps = guide["lock_steps"]
     if spline.type != "BEZIER" or spline.use_cyclic_u or len(pts) != len(depth) or len(pts) < 2:
-        raise ValueError("保持单条开放贝塞尔曲线，每个控制点对应一个半厚值")
+        raise ValueError("単一の非閉合ベジェ曲線とし、各制御点に半厚値を1つずつ対応させること")
     if type(steps) != int or steps < 1:
-        raise ValueError("每段采样数至少为 1")
+        raise ValueError("各セグメントのサンプル数は1以上であること")
     dims = [(p.radius, d, degrees(p.tilt)) for p,d in zip(pts,depth)]
     if any(min(w,d) <= 0 or not all(map(isfinite,(w,d,r))) for w,d,r in dims):
-        raise ValueError("发束半宽与半厚须为正，控制值须有限")
+        raise ValueError("髪束の半幅・半厚は正の値で、制御値は有限であること")
     rows = []
     for i, section in enumerate(interpolate(dims, steps)):
         k = min(i//steps,len(pts)-2)
@@ -251,12 +251,12 @@ def _bezier_rows(guide):
         rows.append((*p,*section))
     coords = list(guide["lock_section"])
     if len(coords) < 6 or len(coords)%2 or not all(map(isfinite,coords)):
-        raise ValueError("截面需要至少三个有限的二维点")
+        raise ValueError("断面には有限な2次元点が少なくとも3点必要")
     profile = list(zip(coords[::2],coords[1::2]))
     # Ordered around the centre, so caps and sides keep the same winding.
     turns = [atan2(x*v-y*u, x*u+y*v) for (x,y),(u,v) in zip(profile,profile[1:]+profile[:1])]
     if min(turns) <= 0 or max(turns) >= tau/2 or abs(sum(turns)-tau) > 1e-6:
-        raise ValueError("截面请绕原点逆时针排列，相邻点不要重合或跨过中心")
+        raise ValueError("断面は原点周りに反時計回りで並べ、隣接点が重なったり中心を跨いだりしないこと")
     frames = strand_frames(guide.name, rows, 1, guide["lock_axis"])
     return [[p+x*u+y*v for u,v in profile] for p,x,y in frames]
 
@@ -266,16 +266,16 @@ def bezier_lock(name, path, material=None, *, profile=None, steps=10,
     """Create an editable Bezier guide and one unbranched mesh. No background drivers."""
     path = list(path)
     if len(path) < 2 or any(len(r) not in (5,6) for r in path):
-        raise ValueError("至少两行 (x,y,z,半宽,半厚[,扭转角])")
+        raise ValueError("少なくとも2行の (x,y,z,半幅,半厚[,ひねり角]) が必要")
     if any(not all(map(isfinite,r)) or min(r[3:5]) <= 0 for r in path):
-        raise ValueError("控制值须有限，半宽、半厚须为正")
+        raise ValueError("制御値は有限で、半幅・半厚は正の値であること")
     if profile is None:
         profile = [(cos(tau*j/24),sin(tau*j/24)) for j in range(24)]
     profile = list(profile)
     if any(len(pair)!=2 for pair in profile) or type(steps)!=int or steps < 1:
-        raise ValueError("截面点须为二维，每段采样数须为正整数")
+        raise ValueError("断面点は2次元、各セグメントのサンプル数は正の整数であること")
     if len(axis)!=3 or not all(map(isfinite,axis)) or Vector(axis).length < 1e-8:
-        raise ValueError("请给定有效的初始宽度方向")
+        raise ValueError("有効な初期幅方向を指定すること")
     data = bpy.data.curves.new(name+".Path","CURVE")
     data.dimensions = "3D"
     data.resolution_u = steps
@@ -306,20 +306,20 @@ def sync_bezier_lock(body):
     """Resample after editing the guide in Object Mode. Preserve topology and attributes."""
     guide = body.parent
     if body.type != "MESH" or guide is None or "lock_grid" not in body:
-        raise ValueError("只支持由 bezier_lock 创建且仍关联导向线的发束")
+        raise ValueError("bezier_lock で作成されガイドラインと親子関係にある髪束のみ対応")
     if body.mode != "OBJECT" or guide.mode != "OBJECT" or body.data.shape_keys or body.data.users != 1:
-        raise ValueError("退出编辑模式，只更新未共享且无形态键的生成网格")
+        raise ValueError("編集モードを終了し、非共有かつシェイプキーなしの生成メッシュのみ更新すること")
     bpy.context.view_layer.update()
     rows = _bezier_rows(guide)
     n,m = len(rows),len(rows[0])
     data = body.data
     if (list(body["lock_grid"]) != [n,m] or len(data.vertices)!=n*m or
             len(data.polygons)!=(n-1)*m+2):
-        raise ValueError("采样行列或拓扑已改变，不能原位更新")
+        raise ValueError("サンプル行列数またはトポロジが変化しているためインプレース更新できない")
     for i in range((n-1)*m):
         j = i+1 if (i+1)%m else i+1-m
         if tuple(data.polygons[i].vertices) != (i,j,j+m,i+m):
-            raise ValueError("发束的面连接或点序已改变，不能原位更新")
+            raise ValueError("髪束の面接続または頂点順が変化しているためインプレース更新できない")
     data.vertices.foreach_set("co",[c for row in rows for p in row for c in p])
     data.update()
     return body
@@ -333,9 +333,9 @@ def surface_point(target, origin, direction, offset=0.):
     inv = world.inverted()
     local = inv.to_3x3() @ Vector(direction)
     if not local.length:
-        raise ValueError("贴合方向不能为零")
+        raise ValueError("投影方向はゼロベクトル不可")
     ok, point, normal, face = obj.ray_cast(inv @ Vector(origin), local.normalized())
     if not ok:
-        raise ValueError(f"{target.name} 贴合射线未命中，起点 {tuple(origin)}")
+        raise ValueError(f"{target.name} への投影レイが命中しなかった（起点 {tuple(origin)}）")
     n = (inv.to_3x3().transposed() @ normal).normalized()
     return world @ point + offset*n, n, face

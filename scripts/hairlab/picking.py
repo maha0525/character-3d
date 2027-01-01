@@ -61,4 +61,4 @@ def probe(scene,model,items,job,aim):
             hits.append(hit)
         hits.sort(key=lambda h:h["distance_mm"])
         answer.append(dict(view=view,pixel=pixel,first=hits[0] if hits else None,layers=hits))
-    return dict(views=answer,size=size,scope="每束实体或发片及头模的第一处相交。未采样细丝、眼部附属物、材质透明度。")
+    return dict(views=answer,size=size,scope="各ソリッド・髪板および頭部モデルの最初の交点。細毛・目の付属物・マテリアル透明度は未サンプリング。")

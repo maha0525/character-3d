@@ -25,7 +25,7 @@ def document(source=None):
     data = dict(format=1, head=deepcopy(DEFAULT_HEAD), recipe={}, locks={}, rules=[], solves=[])
     if source is not None:
         if not isinstance(source,dict):
-            raise ValueError("发型文档必须是 JSON 对象")
+            raise ValueError("ヘアデザインドキュメントは JSON オブジェクトにすること")
         data.update(deepcopy(source))
     return data
 
@@ -36,7 +36,7 @@ def imported(binding, paths, patch):
     fibers = np.array(paths,float,copy=True)
     if (fibers.ndim!=3 or fibers.shape[2]!=3 or fibers.shape[1]<6 or not len(fibers)
             or not np.isfinite(fibers).all()):
-        raise ValueError("导入路径需要 [条数, 采样点数>=6, 3] 有限坐标")
+        raise ValueError("インポートパスには [本数, サンプル点数>=6, 3] の有限座標が必要")
     p = fibers.mean(0)
     t = arc(p)
     delta = np.zeros_like(p)
@@ -45,7 +45,7 @@ def imported(binding, paths, patch):
     if "tip_offset_mm" in patch:
         delta += ease((t-.2)/.8)[:,None]*vector(patch["tip_offset_mm"],"tip_offset_mm")
     if "taper_ratio" in patch and "taper_at" not in patch:
-        raise ValueError("taper_ratio 需要指定 taper_at")
+        raise ValueError("taper_ratio には taper_at の指定が必要")
     spread = fibers-p
     if "taper_at" in patch:
         start = finite(patch["taper_at"],"taper_at",0,.9999)
@@ -68,7 +68,7 @@ def order_items(items, rules):
     while deps:
         ready = [k for k,v in deps.items() if not v]
         if not ready:
-            raise ValueError(f"依赖循环或缺少父束 {sorted(deps)}")
+            raise ValueError(f"依存関係が循環しているか親束が不足している: {sorted(deps)}")
         for k in ready:
             del deps[k]
         for v in deps.values():
@@ -79,7 +79,7 @@ def order_items(items, rules):
 def styled_guides(locks, edits, sides=None):
     """Apply the final styling layer after procedural dependencies, before validation."""
     if not isinstance(edits, dict) or set(edits)-locks.keys():
-        raise ValueError("styled_guides 需要当前配方中的发束 ID")
+        raise ValueError("styled_guides には現行レシピ内の髪束 ID が必要")
     for key, row in edits.items():
         keys(row, {"source", "result", "fit_layer", "rest_section", "normals", "contour"}, "styled_guides")
         lock = locks[key]
@@ -88,12 +88,12 @@ def styled_guides(locks, edits, sides=None):
         base = np.column_stack((lock.points, lock.profile[:, 3]))
         if (lock.fibers is not None or source.shape != base.shape or
                 not np.allclose(base, source, atol=1e-6, rtol=0)):
-            raise ValueError(f"{key} 的底稿已变化，请基于新导向线重新造型")
+            raise ValueError(f"{key} のベースが変更されている。新しいガイドラインから再スタイリングすること")
         if target.shape != base.shape or not np.isfinite(target).all():
-            raise ValueError(f"{key} 的造型需要每站 XYZ 和截面滚转角")
+            raise ValueError(f"{key} のスタイリングには各ステーションの XYZ と断面ロール角が必要")
         rest = length(np.diff(lock.points,axis=0))
         if np.max(abs(length(np.diff(target[:, :3],axis=0))-rest)) > 1e-5:
-            raise ValueError(f"{key} 造型改变了原始段长")
+            raise ValueError(f"{key} のスタイリングにより元のセグメント長が変化した")
         lock.points = target[:, :3].copy()
         lock.profile = lock.profile.copy()
         lock.profile[:, 3] = target[:, 3]
@@ -102,11 +102,11 @@ def styled_guides(locks, edits, sides=None):
             d = np.asarray(row["fit_layer"], float)
             ref = np.vstack((lock.axis, lock.profile[:, :3]))
             if rest.shape != ref.shape or not np.allclose(rest, ref, atol=1e-6, rtol=0):
-                raise ValueError(f"{key} 的截面已变化，请重新整理发束")
+                raise ValueError(f"{key} の断面が変更されている。髪束を再調整すること")
             if (d.shape != (len(base),5) or not np.isfinite(d).all() or
                     (lock.profile[:, :3]+d[:, 2:] < .01*lock.profile[:, :3]).any() or
                     (lock.profile[-1, :3].max() < 1e-8 and np.any(d[-1,2:]))):
-                raise ValueError(f"{key} 的贴合层无效")
+                raise ValueError(f"{key} のフィットレイヤーが無効")
             lock.fit_layer = d
         if "contour" in row:
             item = row["contour"]
@@ -119,12 +119,12 @@ def styled_guides(locks, edits, sides=None):
                     ids.dtype.kind not in "iu" or not len(ids) or len(np.unique(ids))!=len(ids) or
                     ids.min()<0 or ids.max()>=len(base) or data.shape!=(len(ids),count) or
                     not np.isfinite(data).all()):
-                raise ValueError(f"{key} 的截面轮廓与底稿不匹配")
+                raise ValueError(f"{key} の断面輪郭がベースと一致しない")
             depth = lock.profile[ids,2]+lock.fit_layer[ids,4]
             j = np.arange(1,(count+1)//2)
             space = depth[:,None]*np.sin(2*np.pi*j/count)+data[:,j]-data[:,-j]
             if np.any(space<=0.) or np.any(data[depth<1.e-8]):
-                raise ValueError(f"{key} 的截面上下表面交叉或尖端已展开")
+                raise ValueError(f"{key} の断面の上下面が交差しているか先端が開いている")
             lock.contour = np.zeros((len(base),count))
             lock.contour[ids] = data
         if "normals" in row:
@@ -134,12 +134,12 @@ def styled_guides(locks, edits, sides=None):
             data = np.asarray(item["values"],float)
             count = item["sides"] if sides is None else sides
             if type(count)!=int or count<3 or item["sides"]!=count:
-                raise ValueError(f"{key} 的截面采样数已变化，请重新平滑")
+                raise ValueError(f"{key} の断面サンプル数が変更されている。再スムージングすること")
             n = (len(lock.points)-int(lock.profile[-1,:3].max()<1.e-8))*count
             if (idx.ndim!=1 or idx.dtype.kind not in "iu" or
                     not idx.size or idx.min()<0 or idx.max()>=n or len(np.unique(idx))!=len(idx) or
                     data.shape!=(len(idx),3) or not np.allclose(length(data),1.,atol=1.e-5)):
-                raise ValueError(f"{key} 的顶点法线与实体网格不匹配")
+                raise ValueError(f"{key} の頂点法線がソリッドメッシュと一致しない")
             lock.normals = np.zeros((n,3))
             lock.normals[idx] = data
 
@@ -148,9 +148,9 @@ class Design:
     def __init__(self, spec, paths=None):
         keys(spec,{"format","head","recipe","locks","rules","solves","context","binding","limits","styled_guides"},"spec")
         if type(spec.get("format"))!=int or spec.get("format")!=1:
-            raise ValueError("发型文档需 format=1")
+            raise ValueError("ヘアデザインドキュメントは format=1 にすること")
         if not {"head","recipe","locks","rules","solves"}.issubset(spec):
-            raise ValueError("不能移除必填字段 head、recipe、locks、rules、solves")
+            raise ValueError("必須フィールド head・recipe・locks・rules・solves は削除できない")
         self.spec = spec
         self.cfg = recipe(spec)
         self.head = h = spec["head"]
@@ -158,36 +158,36 @@ class Design:
         binding = spec.get("binding")
         if binding:
             if paths is None or self.cfg["style"]!="custom":
-                raise ValueError("已有发束需要原始采样与 custom 模式")
+                raise ValueError("既存髪束には元サンプリングと custom モードが必要")
             if set(spec["locks"])-{binding["id"]}:
-                raise ValueError("导入模式只能修改绑定的发束")
+                raise ValueError("インポートモードではバインド済みの髪束のみ編集可能")
             items = {binding["id"]:spec["locks"].get(binding["id"],{})}
         else:
             items = definitions(spec,self.cfg)
         self.definitions = items
         if not items:
-            raise ValueError("文档中没有启用的发束")
+            raise ValueError("ドキュメントに有効化された髪束がない")
         if type(spec["rules"])!=list or type(spec["solves"])!=list:
-            raise ValueError("rules 和 solves 应为数组")
+            raise ValueError("rules と solves は配列にすること")
         grouped = {k:[] for k in items}
         for r in spec["rules"]:
             keys(r,{"kind","lock","other","mm","eye","range","adjust","limit_mm","preserve","view"},"rule")
             k = r["lock"]
             if binding and not binding.get("has_head") and r["kind"] in ("eye","clearance"):
-                raise ValueError("未指定头模，无法应用头部约束")
+                raise ValueError("頭部モデル未指定のため頭部制約を適用できない")
             if k not in items:
-                raise ValueError(f"约束指向不存在的发束 {k}")
+                raise ValueError(f"制約が存在しない髪束を参照している: {k}")
             if r["kind"] in ("gap","cover"):
                 if r.get("other") not in items or k==r["other"]:
-                    raise ValueError(f"{k} 需要另一条有效发束")
+                    raise ValueError(f"{k} には別の有効な髪束が必要")
             elif "other" in r:
-                raise ValueError("仅 gap、cover 可指定 other")
+                raise ValueError("other は gap・cover のみ指定可能")
             if r["kind"]=="eye" and r.get("eye") not in h.get("eyes",{}):
-                raise ValueError(f"{k} 未找到指定眼睛")
+                raise ValueError(f"{k} の指定した目が見つからない")
             if r.get("view","front") not in AXIS or r.get("preserve","front") not in AXIS:
-                raise ValueError("视角需要 front / side / top")
+                raise ValueError("視点は front / side / top のいずれかにすること")
             if type(r.get("adjust",False))!=bool:
-                raise ValueError("adjust 需要 true / false")
+                raise ValueError("adjust は true / false にすること")
             grouped[k].append(r)
         self.cuts,self.straight,self.crossings={},{},[]
         dress=self.cfg.get("dress")
@@ -197,20 +197,20 @@ class Design:
             from .dressing import weave,pattern,verify,supports
             unknown=set(dress["cuts_mm"])-items.keys()
             if unknown:
-                raise ValueError(f"直束长度引用了未启用的发束 {sorted(unknown)}")
+                raise ValueError(f"ストレート束の長さが有効化されていない髪束を参照している: {sorted(unknown)}")
             for row in dress["crossings"]:
                 over=row["over"]
                 targets=supports(row,items)
                 if over not in items or not targets or over in targets:
-                    raise ValueError(f"交叠所需发束未启用或与自身重叠 {row}")
+                    raise ValueError(f"交差に必要な髪束が有効化されていないか自身と重複している: {row}")
                 resolved=dict(**row,_supports=targets)
                 routing[over].append(resolved)
                 crossing_rules.append(resolved)
                 if grouped[over] or "project" in items[over]:
-                    raise ValueError(f"{over} 交叠深度与现有约束冲突")
+                    raise ValueError(f"{over} の交差深度が既存制約と競合している")
         for op in spec["solves"]:
             if op["lock"] not in items:
-                raise ValueError(f"{op['lock']} 无法求解未启用的发束")
+                raise ValueError(f"{op['lock']} は有効化されていない髪束のためソルブできない")
         self.locks, self.solves, self.issues = {}, [], []
         order={k:grouped[k]+[dict(other=target,adjust=True) for r in routing[k]
                              for target in r["_supports"]] for k in items}
@@ -257,18 +257,18 @@ class Design:
         for field,v in limits.items():
             if field == "eyes_clear":
                 if type(v)!=bool or not h.get("eyes"):
-                    raise ValueError("eyes_clear 需要布尔值和眼部标记")
+                    raise ValueError("eyes_clear には真偽値と目マーカーが必要")
             else:
                 finite(v, field)
                 if field=="min_profile_mm" and not h.get("eyes"):
-                    raise ValueError("min_profile_mm 需要眼部标记")
+                    raise ValueError("min_profile_mm には目マーカーが必要")
         self.metrics = {}
         for k,obj in self.locks.items():
             data = measure(obj,h if not binding or binding.get("has_head") else None)
             self.metrics[k] = data
             for kind,test in limits.items():
                 if kind=="min_scalp_mm" and "min_scalp_mm" not in data:
-                    raise ValueError("头皮检查需要真实的头部参数")
+                    raise ValueError("頭皮クリアランス検査には実際の頭部パラメータが必要")
                 actual = {"max_peak_deg":data["peak_deg"]["3d"]["worst"],
                           "min_scalp_mm":data.get("min_scalp_mm"),
                           "min_profile_mm":min(data.get("profile_gaps_mm",{}).values(),default=float("inf")),
@@ -317,7 +317,7 @@ class Design:
 
     def check(self, key=None):
         if key and key not in self.locks:
-            raise ValueError(f"发束不存在 {key}")
+            raise ValueError(f"髪束が存在しない: {key}")
         result=self.summary()
         if self.cuts and self.cfg["dress"]["flow"]:
             from .bundles import direction_checks
@@ -346,7 +346,7 @@ class Design:
 
     def unpack(self, key, stage="styled"):
         if key not in self.locks:
-            raise ValueError(f"发束不存在 {key}")
+            raise ValueError(f"髪束が存在しない: {key}")
         o = {"cut":self.cuts,"straight":self.straight,"styled":self.locks}[stage][key]
         sections = {}
         if o.fit_layer is not None:
@@ -361,4 +361,4 @@ class Design:
 
     def require_valid(self):
         if self.issues:
-            raise ValueError(f"硬约束未满足，未应用。{self.issues[:3]}")
+            raise ValueError(f"必須制約を満たしていないため未適用: {self.issues[:3]}")

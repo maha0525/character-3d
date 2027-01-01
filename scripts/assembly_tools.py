@@ -8,7 +8,7 @@ from mathutils import Vector
 
 def hardware(ob, *, cutters=(), bevel=.001, segments=3, hinge=None, limits=(-90,90), axis="X"):
     if bevel<=0 or segments<1 or ob in cutters or axis not in ("X","Y","Z") or limits[0]>limits[1]:
-        raise ValueError("检查倒角、切割体和转轴范围")
+        raise ValueError("ベベル、カッター、ヒンジ回転範囲を確認すること")
     for cutter in cutters:
         m = ob.modifiers.new("Recess","BOOLEAN")
         m.operation,m.solver,m.object = "DIFFERENCE","EXACT",cutter
@@ -20,14 +20,14 @@ def hardware(ob, *, cutters=(), bevel=.001, segments=3, hinge=None, limits=(-90,
     if hinge is None:
         return ob
     if ob.parent or ob.animation_data:
-        raise ValueError("请在未绑定、未动画的独立零件上安装转轴")
+        raise ValueError("未バインドかつ未アニメーションの独立パーツにヒンジを取り付けること")
     control = bpy.data.objects.new(ob.name+" Hinge",None)
     bpy.context.collection.objects.link(control)
     control.location = Vector(hinge)
     bpy.context.view_layer.update()
     for part in (ob,*cutters):
         if part.parent:
-            raise ValueError("转轴零件已有父级")
+            raise ValueError("ヒンジパーツにすでに親オブジェクトが存在する")
         part.parent = control
         part.matrix_parent_inverse = control.matrix_world.inverted()
     constraint = control.constraints.new("LIMIT_ROTATION")
@@ -42,7 +42,7 @@ def hardware(ob, *, cutters=(), bevel=.001, segments=3, hinge=None, limits=(-90,
 def trim(curve, part, *, count, seed, minimum=.96, maximum=1.04, realize=False):
     """Editable count/seed and scale interval per spline, with deliberate realization."""
     if curve.type!="CURVE" or curve==part or not 1<=count<=10000 or not 0<minimum<=maximum:
-        raise ValueError("需要独立路径、有界数量和正缩放")
+        raise ValueError("独立したパス、有効範囲内の個数、正のスケールが必要")
     group = bpy.data.node_groups.new(curve.name+" Trim","GeometryNodeTree")
     interface = group.interface
     interface.new_socket(name="Geometry",in_out="INPUT",socket_type="NodeSocketGeometry")
@@ -90,12 +90,12 @@ def collection(path, name, *, version, mode="LINK"):
     """Pin the named library file. LINK returns an instance, other modes return a collection."""
     path = Path(path).resolve(strict=True)
     if not version or path.suffix.lower()!=".blend" or mode not in ("LINK","OVERRIDE","APPEND"):
-        raise ValueError("需要明确的库版本、.blend 路径和复用模式")
+        raise ValueError("明確なライブラリバージョン、.blend パス、再利用モードが必要")
     if bpy.data.filepath and Path(bpy.data.filepath).resolve()==path:
-        raise ValueError("不可引用当前工程自身")
+        raise ValueError("現在のプロジェクト自身は参照できない")
     with bpy.data.libraries.load(str(path),link=mode!="APPEND",relative=False) as (src,dst):
         if name not in src.collections:
-            raise ValueError("库中没有集合 "+name)
+            raise ValueError("ライブラリにコレクションが存在しない: "+name)
         dst.collections = [name]
     result = dst.collections[0]
     members = set(result.all_objects)
@@ -103,7 +103,7 @@ def collection(path, name, *, version, mode="LINK"):
     for ob in members:
         arm = ob.find_armature() if ob.type=="MESH" else None
         if arm and arm not in members:
-            raise ValueError(f"集合缺少 {ob.name} 引用的骨架 {arm.name}，请在库中一同收录")
+            raise ValueError(f"コレクションに {ob.name} が参照するアーマチュア {arm.name} が含まれていないため、ライブラリに同梱すること")
     for key in keys:
         if not key.animation_data:
             continue
@@ -112,7 +112,7 @@ def collection(path, name, *, version, mode="LINK"):
                 for t in var.targets:
                     if (isinstance(t.id,bpy.types.Key) and t.id not in keys or
                             isinstance(t.id,bpy.types.Object) and t.id not in members):
-                        raise ValueError(f"集合缺少形态驱动依赖 {t.id.name}")
+                        raise ValueError(f"コレクションにシェイプドライバの依存先 {t.id.name} が含まれていない")
     if mode=="LINK":
         ob = bpy.data.objects.new(name+" "+version,None)
         ob.instance_type,ob.instance_collection = "COLLECTION",result
@@ -126,7 +126,7 @@ def collection(path, name, *, version, mode="LINK"):
             result = linked.override_hierarchy_create(bpy.context.scene,bpy.context.view_layer,
                                                        do_fully_editable=True)
             if not result:
-                raise RuntimeError("无法创建可编辑覆盖")
+                raise RuntimeError("編集可能なライブラリオーバーライドを作成できない")
             if linked in list(root.children):
                 root.children.unlink(linked)
             if result not in list(root.children):

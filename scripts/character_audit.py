@@ -112,14 +112,14 @@ def world_points(xyz, obj):
 def target_tree(scene, graph, name):
     target = scene.objects.get(name)
     if not target or target.type != "MESH":
-        raise ValueError(f"找不到目标网格 {name}")
+        raise ValueError(f"対象メッシュが見つからない: {name}")
     obj = target.evaluated_get(graph)
     with evaluated_mesh(obj, graph) as m:
         if not m or not m.loop_triangles:
-            raise ValueError(f"{name} 没有可测量的三角面")
+            raise ValueError(f"{name} に計測可能な三角面がない")
         xyz = world_points(array(m.vertices, "co", 3), obj)
         if not np.isfinite(xyz).all():
-            raise ValueError(f"{name} 包含无效坐标")
+            raise ValueError(f"{name} に無効な座標が含まれている")
         return BVHTree.FromPolygons(xyz, array(m.loop_triangles, "vertices", 3, np.int32),
                                     all_triangles=True)
 
@@ -165,7 +165,7 @@ def examine(scene, cfg, kinds):
     selected = [o for o in scene.objects if not uv or o.type in kinds]
     for pat in cfg["only"]:
         if not any(fnmatchcase(o.name, pat) for o in selected):
-            raise ValueError(f"未找到对象 {pat}")
+            raise ValueError(f"オブジェクトが見つからない: {pat}")
     rows = []
     for ob in sorted(selected, key=lambda x:x.name_full):
         if cfg["only"] and not any(fnmatchcase(ob.name,p) for p in cfg["only"]):

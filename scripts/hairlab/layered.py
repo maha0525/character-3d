@@ -36,7 +36,7 @@ def parameters(data):
             finite(v,field,0,1)
         elif field=="tuft_direction":
             if v not in (-1,1):
-                raise ValueError("tuft_direction 取 1 或 -1")
+                raise ValueError("tuft_direction は 1 または -1 にすること")
         elif field.endswith("_deg"):
             finite(v,field,0,220)
         elif field in ("sweep_mm","temple_depth_mm","back_sweep_mm","bow_mm","fringe_depth_mm"):
@@ -52,16 +52,16 @@ def finish_parameters(data):
     for field,v in out.items():
         if field=="portrait":
             if type(v)!=bool:
-                raise ValueError("portrait 需要布尔值")
+                raise ValueError("portrait には真偽値が必要")
         elif isinstance(FINISH[field],list):
             rgb=vector(v,field)
             if min(rgb)<0 or max(rgb)>1:
-                raise ValueError(f"{field} 需 0..1 的线性 RGB")
+                raise ValueError(f"{field} には 0..1 のリニア RGB が必要")
         else:
             finite(v,field,-2 if field in ("glint_height","tip_start","tip_end","glint_arc") else 0,
                    3 if field in ("highlight_gain","glint_height") else 1)
     if out["tip_end"]>=out["tip_start"] or out["glint_width"]<=0:
-        raise ValueError("染色起点须高于末端，高光带宽度须为正")
+        raise ValueError("グラデーション染色の開始位置は終端より高くし、ハイライト帯の幅は正の値にすること")
     return out
 
 
@@ -70,7 +70,7 @@ def spline(nodes, count=181):
     x=np.asarray(nodes,float)
     h=arc(x)
     if np.diff(h).min()<1e-8:
-        raise ValueError("造型的相邻关键点重合")
+        raise ValueError("スタイリングの隣接キーポイントが重複している")
     slopes=np.diff(x,axis=0)/np.diff(h)[:,None]
     center=.5*(slopes[:-1]+slopes[1:])
     slope=np.vstack([slopes[0],center,slopes[-1]])

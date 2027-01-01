@@ -11,29 +11,29 @@ def configure_vrm(folder, options, selected):
     addon = Path(options["addon"])
     sys.path.insert(0, str(addon.parent))
     if "FINISHED" not in bpy.ops.preferences.addon_enable(module=addon.name):
-        raise RuntimeError("VRM Add-on 启用失败")
+        raise RuntimeError("VRM Add-on の有効化に失敗")
     config = json.loads((folder/options["mapping"]).read_text(encoding="utf-8-sig"))
     rigs = [o for o in selected if o.type=="ARMATURE"]
     if len(rigs)!=1:
-        raise ValueError("VRM 需要选中一套骨架")
+        raise ValueError("VRM にはアーマチュアを1つ選択する必要がある")
     arm, = rigs
     ext = arm.data.vrm_addon_extension
     ext.spec_version = "1.0"
     vrm = ext.vrm1
     meta = config.get("meta",{})
     if not meta.get("name") or not meta.get("authors") or not isinstance(meta["authors"],list):
-        raise ValueError("请提供角色名和真实作者列表")
+        raise ValueError("キャラクター名と実際の作者リストを指定すること")
     vrm.meta.vrm_name = meta["name"]
     vrm.meta.authors.clear()
     for author in meta["authors"]:
         if not isinstance(author,str) or not author.strip():
-            raise ValueError("无效作者")
+            raise ValueError("無効な作者名")
         vrm.meta.authors.add().value = author
     for k,v in meta.items():
         if k in ("name","authors"):
             continue
         if k not in vrm.meta.bl_rna.properties or k in ("vrm_name","rna_type"):
-            raise ValueError("未知 VRM 元数据 "+k)
+            raise ValueError("不明な VRM メタデータ: "+k)
         setattr(vrm.meta,k,v)
     human = vrm.humanoid.human_bones
     targets = {k.value:v.node for k,v in human.human_bone_name_to_human_bone().items()}
@@ -41,15 +41,15 @@ def configure_vrm(folder, options, selected):
     required = {"hips","spine","head"} | {s+n for s in ("left","right")
                for n in ("UpperArm","LowerArm","Hand","UpperLeg","LowerLeg","Foot")}
     if required-set(names):
-        raise ValueError("缺少必需骨 "+str(sorted(required-set(names))))
+        raise ValueError("必須ボーンが不足している: "+str(sorted(required-set(names))))
     if len(set(names.values()))!=len(names):
-        raise ValueError("人形骨不能重复映射")
+        raise ValueError("ヒューマノイドボーンのマッピングは重複不可")
     human.initial_automatic_bone_assignment = False
     for node in targets.values():
         node.bone_name = ""
     for tag,name in names.items():
         if tag not in targets or name not in arm.data.bones:
-            raise ValueError("未知骨映射 "+tag+" / "+name)
+            raise ValueError("不明なボーンマッピング: "+tag+" / "+name)
         targets[tag].bone_name = name
     presets = vrm.expressions.preset.name_to_expression_dict()
     for tag,items in config.get("expressions",{}).items():
@@ -64,9 +64,9 @@ def configure_vrm(folder, options, selected):
         for mesh,key,weight in items:
             ob = bpy.context.scene.objects.get(mesh)
             if ob not in selected or ob.type!="MESH" or not ob.data.shape_keys or not 0<weight<=1:
-                raise ValueError("无效表情对象或权重 "+mesh)
+                raise ValueError("無効な表情オブジェクトまたはウェイト: "+mesh)
             if ob.data.shape_keys.key_blocks.find(key)<1:
-                raise ValueError("缺少表情键 "+key)
+                raise ValueError("表情シェイプキーが見つからない: "+key)
             bind = exp.morph_target_binds.add()
             bind.node.mesh_object_name = mesh
             bind.index,bind.weight = key,weight
@@ -77,11 +77,11 @@ def configure_vrm(folder, options, selected):
             spring.vrm_name = chain["name"]
             parent = None
             if len(chain["bones"])<2:
-                raise ValueError("弹簧链需要起点和末端")
+                raise ValueError("スプリングボーンチェーンには始点と終点が必要")
             for name in chain["bones"]:
                 bone = arm.data.bones.get(name)
                 if not bone or (parent and bone.parent!=parent):
-                    raise ValueError("弹簧链不连续 "+name)
+                    raise ValueError("スプリングボーンチェーンが連続していない: "+name)
                 joint = spring.joints.add()
                 joint.node.bone_name = name
                 for k in ("hit_radius","stiffness","gravity_power","gravity_dir","drag_force"):
@@ -109,14 +109,14 @@ def export(folder, cfg):
     allowed = [o for o in view.objects if o.type in ("MESH","ARMATURE","EMPTY")]
     for pattern in cfg["only"]:
         if not any(fnmatchcase(o.name,pattern) for o in allowed):
-            raise ValueError("未匹配到 "+pattern)
+            raise ValueError("一致する対象がない: "+pattern)
     selected = [o for o in allowed if (any(fnmatchcase(o.name,p) for p in cfg["only"])
                                       if cfg["only"] else o.visible_get() and not o.hide_render)]
     if not any(o.type=="MESH" for o in selected):
-        raise ValueError("需要至少一个网格")
+        raise ValueError("少なくとも1つのメッシュが必要")
     for o in selected:
         if o.type=="MESH" and o.find_armature() and o.find_armature() not in selected:
-            raise ValueError("请同时选中关联骨架 "+o.find_armature().name)
+            raise ValueError("関連するアーマチュアも同時に選択すること: "+o.find_armature().name)
     config = None
     if target=="vrm":
         rig,config = configure_vrm(folder,cfg,selected)
@@ -131,7 +131,7 @@ def export(folder, cfg):
     view.objects.active = next((o for o in selected if o.type=="ARMATURE"), selected[0])
     view.update()
     if set(bpy.context.selected_objects)!=set(selected):
-        raise ValueError("实际选择与导出要求不同，请检查集合可见性 " +
+        raise ValueError("実際の選択状態がエクスポート要件と異なるため、コレクションの可視性を確認すること: " +
                          str([o.name for o in set(bpy.context.selected_objects)^set(selected)]))
     before = inventory(selected)
     opts = dict(filepath=str(path),check_existing=False)
@@ -152,7 +152,7 @@ def export(folder, cfg):
               export_all_influences=True,export_yup=True,export_animations=cfg["motion"],
               export_animation_mode="SCENE",export_frame_range=True,export_try_sparse_sk=False)
     if "FINISHED" not in done or not path.is_file():
-        raise RuntimeError("导出失败 "+str(path))
+        raise RuntimeError("エクスポートに失敗: "+str(path))
     # Open a clean scene so old Actions, names and mesh datablocks cannot pass the check.
     bpy.ops.wm.read_factory_settings(use_empty=True)
     if target=="vrm":
@@ -166,7 +166,7 @@ def export(folder, cfg):
     else:
         done = bpy.ops.import_scene.gltf(filepath=str(path),disable_bone_shape=True)
     if "FINISHED" not in done:
-        raise RuntimeError("导出后重读失败 "+str(path))
+        raise RuntimeError("エクスポート後の再読込に失敗: "+str(path))
     after = inventory(bpy.context.scene.objects)
     from collections import Counter
     missing = {k:list((Counter(before[k])-Counter(after[k])).elements()) for k in ("bones","shapes","sockets")}

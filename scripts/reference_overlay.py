@@ -9,14 +9,14 @@ import subprocess
 
 def mapping(value, name):
     if not isinstance(value, dict):
-        raise ValueError(f"{name} 需要 JSON 对象")
+        raise ValueError(f"{name} は JSON オブジェクトである必要がある")
     return value
 
 
 def point(pair):
     if not isinstance(pair, list) or len(pair) != 2 or not all(
             type(n) in (int, float) and abs(n) < 1e7 for n in pair):
-        raise ValueError("点应为两个有限的像素坐标 [x,y]")
+        raise ValueError("点は有限のピクセル座標2つ [x,y] で指定すること")
     return complex(*pair)
 
 
@@ -27,19 +27,19 @@ def xy(p):
 def registration(anchors):
     """Least squares orientation-preserving similarity. Never fit the feature being checked."""
     if len(mapping(anchors, "anchors")) < 2:
-        raise ValueError("至少需要两对独立的固定对齐点")
+        raise ValueError("独立した固定位置合わせ点が最低2組必要")
     pairs = []
     for pair in anchors.values():
         if not isinstance(pair, list) or len(pair) != 2:
-            raise ValueError("每个锚点应为 [原图点, 模型图点]")
+            raise ValueError("各アンカーは [原画点, モデル画像点] であること")
         pairs.append(tuple(map(point, pair)))
     a, b = (sum(col)/len(pairs) for col in zip(*pairs))
     den = sum(abs(p-a)**2 for p, _ in pairs)
     if den < 1e-8:
-        raise ValueError("原图对齐点重合")
+        raise ValueError("原画側の位置合わせ点が重複している")
     m = sum((p-a).conjugate()*(q-b) for p, q in pairs)/den
     if abs(m) < 1e-8:
-        raise ValueError("模型对齐点重合或对应关系无效")
+        raise ValueError("モデル側の位置合わせ点が重複しているか対応関係が無効")
     t = b - m*a
 
     def project(p):
@@ -53,7 +53,7 @@ def registration(anchors):
 
 def cubic(points):
     if not isinstance(points, list) or len(points) < 4 or (len(points)-1) % 3:
-        raise ValueError("每条曲线先给起点，再为每段给两只手柄与终点")
+        raise ValueError("各カーブは始点の後に、セグメントごとに2つのハンドルと終点を指定すること")
     pts = list(map(point, points))
     yield pts[0]
     for i in range(0, len(pts)-1, 3):
@@ -70,7 +70,7 @@ def resample(points):
     for a,b in zip(points, points[1:]):
         dist.append(dist[-1]+abs(b-a))
     if dist[-1] < 1e-6:
-        raise ValueError("边缘测点不足或曲线长度为零")
+        raise ValueError("エッジ実測点が不足しているかカーブ長がゼロ")
     out = []
     for j in range(100):
         pos = dist[-1]*j/100
@@ -86,7 +86,7 @@ def edge_stats(path, axis):
     if axis:
         direction = {"x+":1, "x-":-1, "y+":1j, "y-":-1j}.get(axis)
         if not direction:
-            raise ValueError("单向段 axis 只接受 x+ x- y+ y-")
+            raise ValueError("単方向セグメントの axis は x+ x- y+ y- のみ有効")
         best = start = 0
         reverse = 0.
         for i,p in enumerate(path):
@@ -139,26 +139,26 @@ def overlay(folder, args, image, ffmpeg, digest):
     def read(filename):
         path = folder / filename
         if path.suffix.lower() != ".json":
-            raise ValueError("曲线和实测数据使用 JSON 文件")
+            raise ValueError("カーブおよび実測データには JSON ファイルを使用すること")
         return mapping(json.loads(path.read_text(encoding="utf-8-sig")), filename)
 
     out = folder / args.out
     if out.suffix.lower() != ".png":
-        raise ValueError("--out 使用 PNG 文件名")
+        raise ValueError("--out には PNG ファイル名を指定すること")
     if out.exists():
         raise FileExistsError(out)
     guide = read(args.guide)
     samples = read(args.samples) if args.samples else {}
     source = guide.get("source")
     if not isinstance(source,str) or not source.strip():
-        raise ValueError("source 需要写明参考图出处、视角与坐标所在画幅")
+        raise ValueError("source には参考画像の出典・視点・座標基準の画幅を明記すること")
     with image.open("rb") as f:
         header = f.read(24)
     if len(header)!=24 or not header.startswith(b"\x89PNG\r\n\x1a\n") or header[12:16]!=b"IHDR":
-        raise ValueError("--image 需要单张原尺寸模型 PNG")
+        raise ValueError("--image には単体の原寸モデル PNG が必要")
     w,h = struct.unpack(">II",header[16:])
     if guide.get("size") != [w,h]:
-        raise ValueError(f"模型图尺寸 {w}×{h} 与固定画幅不符")
+        raise ValueError(f"モデル画像サイズ {w}×{h} が固定画幅と一致しない")
     project, reg = registration(guide.get("anchors"))
     curves, marks = {}, {}
     paths = []
@@ -166,27 +166,27 @@ def overlay(folder, args, image, ffmpeg, digest):
     observed = mapping(samples.get("marks",{}), "samples.marks")
     img_hash = digest(image)
     if args.samples and (not (measured or observed) or samples.get("image_sha256") != img_hash):
-        raise ValueError("实测文件须含本张 PNG 的 image_sha256 和对应曲线或标志点")
+        raise ValueError("実測ファイルには対象 PNG の image_sha256 と対応するカーブまたは基準点が必要")
     for name, spec in mapping(guide.get("curves"), "curves").items():
         color = str(mapping(spec,name).get("color"))
         if not re.fullmatch("#[0-9a-fA-F]{6}",color):
-            raise ValueError(f"{name} 的颜色应为 #RRGGBB")
+            raise ValueError(f"{name} の色は #RRGGBB 形式で指定すること")
         path = [project(p) for p in cubic(spec.get("points"))]
         axis = spec.get("axis")
         if axis is not None and (not isinstance(axis,str) or not axis):
-            raise ValueError(f"{name} 的 axis 应为方向字符串")
+            raise ValueError(f"{name} の axis は方向文字列であること")
         item = dict(color=color, reference=edge_stats(path, axis))
         if name in measured:
             if not isinstance(measured[name],list):
-                raise ValueError(f"{name} 实测边应为点列")
+                raise ValueError(f"{name} の実測エッジは点列であること")
             actual = list(map(point, measured[name]))
             item.update(model=edge_stats(actual,axis), difference=compare(path,actual))
         curves[name] = item
         paths.append((path,bytes.fromhex(color[1:])))
     if not curves:
-        raise ValueError("至少提供一条原画曲线")
+        raise ValueError("原画カーブを最低1本指定すること")
     if not any(any(0 <= p.real < w and 0 <= p.imag < h for p in path) for path,_ in paths):
-        raise ValueError("原画曲线没有可见采样点，请检查机位和锚点")
+        raise ValueError("原画カーブに可視サンプル点がない。カメラアングルとアンカーを確認すること")
     radius = max(1., min(w,h)/1050.)
     for name, pair in mapping(guide.get("marks",{}),"marks").items():
         p = project(point(pair))
@@ -198,7 +198,7 @@ def overlay(folder, args, image, ffmpeg, digest):
         paths.append((ring,b"\xff\xb0\x00"))
     unknown = (measured.keys()-curves.keys()) | (observed.keys()-marks.keys())
     if unknown:
-        raise ValueError(f"实测名称与原画不对应 {sorted(unknown)}")
+        raise ValueError(f"実測名が原画と対応しない: {sorted(unknown)}")
     layer = bytearray(4*w*h)
     for path,rgb in paths:
         stroke(layer,w,h,path,rgb,radius)
@@ -207,7 +207,7 @@ def overlay(folder, args, image, ffmpeg, digest):
            "-frames:v","1",out]
     proc = subprocess.run(cmd,cwd=folder,input=layer,stderr=subprocess.PIPE,stdout=subprocess.DEVNULL)
     if proc.returncode or not out.is_file():
-        raise RuntimeError(proc.stderr.decode("utf-8","replace")[-1500:] or "叠线未生成")
+        raise RuntimeError(proc.stderr.decode("utf-8","replace")[-1500:] or "ライン重ね合わせ画像が生成されなかった")
     return dict(overlay=str(out), image=str(image), source=source, size=[w,h], registration=reg,
                 guide_sha256=digest(folder/args.guide), image_sha256=img_hash, curves=curves, marks=marks,
-                scope="原画线叠在模型图。只比较提供的同向、同段实测点列。二维投影不能证明深度、穿插或相似度。")
+                scope="原画ラインをモデル画像に重ねた結果。指定された同方向・同区間の実測点列のみを比較する。2次元投影では奥行き・貫通・類似度を証明できない。")

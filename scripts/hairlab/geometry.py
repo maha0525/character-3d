@@ -14,7 +14,7 @@ def unit(x):
 def arc(x):
     d = np.r_[0., np.cumsum(length(np.diff(x, axis=0)))]
     if d[-1] < 1e-6:
-        raise ValueError("发束路径长度为零")
+        raise ValueError("髪束パスの長さが 0")
     return d / d[-1]
 
 
@@ -27,11 +27,11 @@ def interp(t, table, smooth=True):
     """Shape preserving cubic Hermite with explicit knot positions."""
     a = np.asarray(table, float)
     if a.ndim != 2 or len(a) < 2 or not np.isfinite(a).all():
-        raise ValueError("需要至少两个有限的控制点")
+        raise ValueError("有限の制御点が2点以上必要")
     u, p = a[:, 0], a[:, 1:]
     h = np.diff(u)
     if (h <= 0).any():
-        raise ValueError("控制点参数必须严格递增")
+        raise ValueError("制御点パラメータは厳密に単調増加にする必要がある")
     i = np.clip(np.searchsorted(u, t, side="right")-1, 0, len(h)-1)
     v = np.clip((t-u[i])/h[i], 0, 1)[..., None]
     if not smooth:
@@ -47,7 +47,7 @@ def interp(t, table, smooth=True):
 def resample(x, n):
     a = arc(x)
     if (np.diff(a) < 1e-10).any():
-        raise ValueError("相邻导向点重合")
+        raise ValueError("隣接するガイド点が重複している")
     return interp(np.linspace(0, 1, n), np.column_stack((a, x)), False)
 
 
@@ -55,7 +55,7 @@ def basis(path, axis, angle):
     """Parallel-transport the width axis, then apply absolute roll."""
     tangents = unit(np.gradient(path, axis=0))
     if (length(tangents) < .99).any():
-        raise ValueError("导向线反向折回")
+        raise ValueError("ガイドラインが逆方向に折り返している")
     a = tangents[0]
     u = np.asarray(axis, float) - a*np.dot(a, axis)
     if length(u) < 1e-6:
@@ -66,7 +66,7 @@ def basis(path, axis, angle):
     prev, post = tangents[:-1], tangents[1:]
     denom = 1+(prev*post).sum(1)
     if (denom < 1e-7).any():
-        raise ValueError("导向线存在 180 度折返")
+        raise ValueError("ガイドラインに 180 度の折り返しがある")
     halves = (prev+post)/denom[:, None]
     for i, b in enumerate(post):
         w[i+1] = w[i]-halves[i]*np.dot(w[i], b)
@@ -216,7 +216,7 @@ def angle_peaks(paths, lo=0, hi=None):
 def measure(lock, head=None):
     paths, p = lock.paths(), lock.points
     if not np.isfinite(paths).all() or np.any(length(np.diff(p, axis=0)) < 1e-7):
-        raise ValueError(f"{lock.key} 路径退化或非有限")
+        raise ValueError(f"{lock.key} のパスが退化しているか非有限値を含む")
     angles = angle_peaks(paths)
     info = dict(group=lock.group, count=len(paths), stations=len(p),
                 length_mm=round(float(length(np.diff(paths, axis=1)).sum(1).mean()), 4),

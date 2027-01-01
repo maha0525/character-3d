@@ -12,7 +12,7 @@ from .cli import selected
 def target(name, kinds):
     obj = bpy.data.objects.get(name)
     if not obj or obj.type not in kinds:
-        raise ValueError(f"找不到 {kinds} 对象 {name}")
+        raise ValueError(f"{kinds} オブジェクトが見つからない: {name}")
     return obj
 
 
@@ -56,12 +56,12 @@ def analyze(job):
         names=job["collection"]
         cols=[bpy.data.collections.get(k) for k in (names if isinstance(names,list) else [names])]
         if not all(cols) or len(set(cols))!=len(cols) or not any(obj.name in c.all_objects for c in cols):
-            raise ValueError("展示集合缺失、重复或未包含该头模")
+            raise ValueError("表示用コレクションが不足・重複しているか、対象ヘッドメッシュを含んでいない")
     p,tree = head_geometry(obj)
     low,high = p.min(0),p.max(0)
     c,r = (low+high)*.5,(high-low)*.5
     if min(r)<=0 or max(r)/min(r)>3.5:
-        raise ValueError("请指定独立、有厚度的头部网格")
+        raise ValueError("独立した厚みのある頭部メッシュを指定すること")
     theta,phi = np.meshgrid(np.arange(96)*np.pi/48,np.arange(49)*np.pi/48)
     dirs = np.stack([np.sin(theta)*np.sin(phi),-np.cos(theta)*np.sin(phi),np.cos(phi)],-1)*r
     grid = np.ones(theta.shape)
@@ -92,16 +92,16 @@ def paths(obj):
         data = obj.data
         counts = [c.points_length for c in data.curves]
         if len(set(counts))!=1:
-            raise ValueError("请选择每条发丝采样数相同的 CURVES")
+            raise ValueError("各ストランドのサンプル数が一致する CURVES を選択すること")
         return world(obj,get(data.position_data,"vector").reshape(len(counts),-1,3))
     rows = []
     for sp in obj.data.splines:
         if sp.use_cyclic_u:
-            raise ValueError("导向线应为非闭合曲线")
+            raise ValueError("ガイドラインは非閉曲線にすること")
         points = sp.bezier_points if sp.type=="BEZIER" else sp.points
         rows.append(np.array([v.co[:3] for v in points]))
     if len(set(map(len,rows)))!=1:
-        raise ValueError("导向线采样数不一致")
+        raise ValueError("ガイドラインのサンプル数が一致しない")
     return world(obj,np.array(rows))
 
 
@@ -109,20 +109,20 @@ def capture(job):
     obj = target(job["object"],("CURVES","CURVE","MESH"))
     if obj.type=="MESH":
         if not job.get("guide") or not (job.get("group") or job.get("radius")):
-            raise ValueError("网格绑定需要 --guide 以及 --group 或 --radius")
+            raise ValueError("メッシュバインドには --guide および --group または --radius が必要")
         if job.get("group") and job["group"] not in obj.vertex_groups:
-            raise ValueError("顶点组不存在")
+            raise ValueError("頂点グループが存在しない")
         if job.get("radius") is not None and job["radius"]<=0:
-            raise ValueError("绑定半径必须为正")
+            raise ValueError("バインド半径は正の値にすること")
         if job.get("rows"):
-            raise ValueError("网格绑定不接受 --rows")
+            raise ValueError("メッシュバインドでは --rows を指定できない")
         guide = target(job["guide"],("CURVE","CURVES"))
         data = paths(guide)
         if len(data)!=1:
-            raise ValueError("网格绑定需要一条导向线")
+            raise ValueError("メッシュバインドにはガイドライン1本が必要")
     else:
         if any(job.get(k)!=None for k in ("guide","group","radius")):
-            raise ValueError("guide、group、radius 专用于网格")
+            raise ValueError("guide・group・radius はメッシュ専用")
         data = paths(obj)
     ids = selected(job["rows"],len(data))
     buf = io.BytesIO()
@@ -153,7 +153,7 @@ def nearest(p, guide, delta):
 
 def make_local(obj):
     if obj.library:
-        raise ValueError(f"{obj.name} 为外部链接对象，需使用本地可编辑对象")
+        raise ValueError(f"{obj.name} は外部リンクオブジェクト。ローカル編集可能なオブジェクトを使用すること")
     if obj.data.users>1 or obj.data.library:
         obj.data = obj.data.copy()
 
@@ -193,7 +193,7 @@ def partners(obj, p, q):
     for line in baseline:
         j = int(np.argmin(((p-line)**2).sum(axis=(1,2))))
         if np.max(abs(p[j]-line))>.005:
-            raise ValueError("抽样走向与发丝不匹配，未写入")
+            raise ValueError("サンプリング軌跡とヘアストランドが一致しないため未書き込み")
         ids.append(j)
     modify_curve(trace,baseline,baseline+(q-p)[ids])
     mid = int(ids[-1]+1)//2
@@ -226,14 +226,14 @@ def bind_output(model, raw):
     src = paths(guide)
     if (len(src)!=info["rows"] or src[ids].shape!=raw.shape or
             np.max(np.abs(src[ids]-raw))>.0002):
-        raise ValueError("绑定源坐标已变化，请重新绑定")
+        raise ValueError("バインド元の座標が変更されているため再バインドが必要")
     q = src.copy()
     q[ids] = model.locks[info["id"]].paths()
     touched = [obj.name]
     changed = 0
     if obj.type=="MESH":
         if len(obj.data.vertices)!=info["vertex_count"]:
-            raise ValueError("绑定源的网格拓扑已变化")
+            raise ValueError("バインド元のメッシュトポロジが変更されている")
         make_local(obj)
         mesh = obj.data
         base = get(mesh.vertices,"co")
@@ -247,7 +247,7 @@ def bind_output(model, raw):
         offset = local_delta(obj,offset)
         changed = int(np.count_nonzero(length(offset)>1.e-10))
         if not changed and abs(q-src).max()>1.e-7:
-            raise ValueError("所选顶点组或半径内没有发生位移的顶点")
+            raise ValueError("選択した頂点グループまたは半径内に移動する頂点がない")
         if mesh.shape_keys:
             for block in mesh.shape_keys.key_blocks:
                 put(block.data,"co",get(block.data,"co")+offset)
@@ -264,9 +264,9 @@ def bind_output(model, raw):
         ev = guide.evaluated_get(bpy.context.evaluated_depsgraph_get())
         out = paths(ev)
         if out.shape!=q.shape:
-            raise ValueError("修改器改变了采样拓扑，无法验证绑定输出")
+            raise ValueError("モディファイアによりサンプリングトポロジが変化したためバインド出力を検証できない")
         error = max(error,float(abs(out-q).max()))
         checked = True
     if error>.05:
-        raise ValueError(f"绑定结果与目标偏差 {error:.4f} mm，请检查修改器")
+        raise ValueError(f"バインド結果が目標から {error:.4f} mm ずれている。モディファイアを確認すること")
     return dict(touched=touched,vertices_moved=changed,guide_error_mm=error,evaluated=checked)

@@ -46,7 +46,7 @@ def blocks(ob):
 def mesh(name):
     ob = bpy.context.scene.objects.get(name)
     if ob is None or ob.type != "MESH":
-        raise ValueError(f"找不到网格 {name}")
+        raise ValueError(f"メッシュが見つからない: {name}")
     return ob
 
 
@@ -85,7 +85,7 @@ def inventory():
         m = ob.data
         p = world(ob)
         if not np.isfinite(p).all():
-            raise ValueError(f"{ob.name} 坐标非有限")
+            raise ValueError(f"{ob.name} に非有限の座標が含まれている")
         rig = ob.find_armature()
         deform = {
             g.index
@@ -98,7 +98,7 @@ def inventory():
         for k in list(keys)[1:]:
             delta = coords(k.data) - coords(k.relative_key.data)
             if not np.isfinite(delta).all():
-                raise ValueError(f"{ob.name}/{k.name} 包含无效形变")
+                raise ValueError(f"{ob.name}/{k.name} に無効な変形が含まれている")
             if np.max(abs(delta)) < 1e-7:
                 inactive.append(k.name)
         mats = [s.material for s in ob.material_slots if s.material]
@@ -128,7 +128,7 @@ def inventory():
             )
         )
     if not objects:
-        raise ValueError("未找到可用网格")
+        raise ValueError("使用可能なメッシュが見つからない")
     credits = [
         json.loads(t.as_string())
         for t in bpy.data.texts
@@ -141,11 +141,11 @@ def vrm_names(path):
     with path.open("rb") as f:
         magic, v, size, n, typ = struct.unpack("<4sIII4s", f.read(20))
         if magic != b"glTF" or v != 2 or size != path.stat().st_size or n > size - 20 or typ != b"JSON":
-            raise ValueError("无效的 VRM 容器")
+            raise ValueError("無効な VRM コンテナ")
         doc = json.loads(f.read(n))
     ext = doc.get("extensions", {}).get("VRM")
     if not ext:
-        raise ValueError("这里只转换 VRM 0.x 网格与形态键。VRM 1.0 请先用专用插件导入")
+        raise ValueError("ここでは VRM 0.x のメッシュとシェイプキーのみ変換する。VRM 1.0 は先に専用アドオンでインポートすること")
     for i, m in enumerate(doc["meshes"]):
         names = m["primitives"][0].get("extras", {}).get("targetNames")
         if not names:
@@ -156,7 +156,7 @@ def vrm_names(path):
             ob = mesh(node["name"])
             keys = blocks(ob)
             if len(keys) != len(names) + 1:
-                raise ValueError("VRM 形态键顺序无法验证")
+                raise ValueError("VRM シェイプキーの順序を検証できない")
             for key, name in zip(list(keys)[1:], names):
                 key.name = name.split("Fcl_")[-1]
     return ext.get("meta", {})
@@ -191,7 +191,7 @@ def outfit(path, settings, cfg):
     """Attach an authored FBX clothing rig with identical shared rest bones."""
     src = (path.parent / settings["file"]).resolve(strict=True)
     if src.suffix.lower() != ".fbx" or file_hash(src) != settings["sha256"]:
-        raise FileExistsError("服装源与清单不符")
+        raise FileExistsError("衣装ソースがマニフェストと一致しない")
     cfg["ref"].append(str(src))
     scene = bpy.context.scene
     target = mesh(settings["body"]).find_armature()
@@ -200,10 +200,10 @@ def outfit(path, settings, cfg):
     incoming = set(scene.objects) - existing
     rigs = [o for o in incoming if o.type == "ARMATURE"]
     if len(rigs) != 1 or not target:
-        raise ValueError("需具有单一衣物骨架及目标身体骨架")
+        raise ValueError("単一の衣装アーマチュアと対象の身体アーマチュアが必要")
     donor = rigs[0]
     if not np.allclose(target.matrix_world, donor.matrix_world, atol=1e-5):
-        raise ValueError("服装与身体的世界坐标不一致")
+        raise ValueError("衣装と身体のワールド座標が一致しない")
     bones = target.data.bones
     extra = []
     for b in donor.data.bones:
@@ -215,9 +215,9 @@ def outfit(path, settings, cfg):
             if parent != (other.parent.name if other.parent else None) or not np.allclose(
                 b.matrix_local, other.matrix_local, atol=1e-5
             ):
-                raise ValueError(f"服装静置骨骼不匹配 {b.name}")
+                raise ValueError(f"衣装のレストボーンが一致しない: {b.name}")
     if len(extra) == len(donor.data.bones):
-        raise ValueError("服装与身体没有共用骨骼")
+        raise ValueError("衣装と身体に共通のボーンがない")
     bpy.context.view_layer.objects.active = target
     bpy.ops.object.select_all(action="DESELECT")
     target.select_set(True)
@@ -255,9 +255,9 @@ def prepare(path, cfg):
         else:
             result = bpy.ops.import_scene.gltf(filepath=str(path))
         if "FINISHED" not in result:
-            raise ValueError("导入失败")
+            raise ValueError("インポートに失敗")
     elif Path(bpy.data.filepath).resolve() != path:
-        raise ValueError("加载的 .blend 与指定源文件不一致")
+        raise ValueError("読み込まれた .blend が指定ソースファイルと一致しない")
     meta = vrm_names(path) if ext == ".vrm" else {}
     if mapping.get("outfit"):
         outfit(path, mapping["outfit"], cfg)
@@ -268,7 +268,7 @@ def prepare(path, cfg):
         for pattern in patterns:
             matched = {o for o in scene.objects if o.type == "MESH" and fnmatchcase(o.name, pattern)}
             if not matched:
-                raise ValueError(f"没有匹配网格 {pattern}")
+                raise ValueError(f"一致するメッシュがない: {pattern}")
             keep.update(matched)
         # Keep rig ancestry, modifier dependencies and custom bone controls.
         todo = list(keep)
@@ -291,7 +291,7 @@ def prepare(path, cfg):
     for old, new in mapping.get("rename", {}).items():
         if old in scene.objects:
             if old != new and new in scene.objects:
-                raise ValueError(f"重名 {new}")
+                raise ValueError(f"オブジェクト名が重複している: {new}")
             scene.objects[old].name = new
     yaw = cfg.get("yaw")
     if yaw is None:
@@ -317,7 +317,7 @@ def prepare(path, cfg):
     for name, rel in mapping.get("colors", {}).items():
         mat = bpy.data.materials.get(name)
         if mat is None:
-            raise ValueError(f"材质不存在 {name}")
+            raise ValueError(f"マテリアルが存在しない: {name}")
         tex = (path.parent / rel).resolve(strict=True)
         if str(tex) not in cfg["ref"]:
             cfg["ref"].append(str(tex))
@@ -400,7 +400,7 @@ def load_asset(folder, cfg):
     meta = prepare(path, cfg)
     result = dict(source=str(path), sha256=cfg["source_hash"], inventory=inventory(), metadata=meta)
     if file_hash(path) != cfg["source_hash"]:
-        raise FileExistsError("导入期间源文件发生变化")
+        raise FileExistsError("インポート中にソースファイルが変更された")
     if cfg["command"] == "base-inspect":
         return result
     target = folder / (cfg["version"] + ".blend")
@@ -427,10 +427,10 @@ def load_asset(folder, cfg):
     if "FINISHED" not in bpy.ops.wm.save_as_mainfile(
         filepath=str(temp), copy=True, relative_remap=True, compress=True
     ):
-        raise RuntimeError("母版保存失败")
+        raise RuntimeError("マスター版の保存に失敗")
     reopen(temp)
     if history()[-1] != entry or inventory() != result["inventory"]:
-        raise RuntimeError(f"重开后清单有变化，保留 {temp}")
+        raise RuntimeError(f"再オープン後にインベントリが変化したため、{temp} を保持する")
     if target.exists():
         raise FileExistsError(target)
     temp.rename(target)

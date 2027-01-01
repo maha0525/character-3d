@@ -9,22 +9,22 @@ from base_assets import blocks, mesh, world, topology
 
 def number(value, lo, hi, label):
     if type(value) not in (float, int) or not math.isfinite(value) or not lo <= value <= hi:
-        raise ValueError(f"{label} 应在 {lo} 到 {hi} 之间")
+        raise ValueError(f"{label} は {lo} から {hi} の範囲内であること")
     return value
 
 
 def fields(data, allowed):
     if not isinstance(data, dict) or set(data) - set(allowed):
-        raise ValueError(f"参数应为对象，允许字段 {allowed}")
+        raise ValueError(f"パラメータはオブジェクトであること。許可フィールド: {allowed}")
 
 
 def set_keys(ob, values):
     if not isinstance(values, dict):
-        raise ValueError("形态键参数应为名称到数值的映射")
+        raise ValueError("シェイプキーパラメータは名称から数値へのマッピングであること")
     keys = blocks(ob)
     for name, value in values.items():
         if name not in keys or keys[name] == keys[0]:
-            raise ValueError(f"{ob.name} 形态键不存在或为基准 {name}")
+            raise ValueError(f"{ob.name} のシェイプキーが存在しないか基準キーである: {name}")
         key = keys[name]
         key.value = number(value, key.slider_min, key.slider_max, name)
 
@@ -34,7 +34,7 @@ def sample(ob):
     m = evaluated.data
     p = world(evaluated)
     if not np.isfinite(p).all():
-        raise ValueError(f"{ob.name} 变形坐标出错")
+        raise ValueError(f"{ob.name} の変形座標に異常がある")
     edges = np.empty((len(m.edges), 2), np.int32)
     m.edges.foreach_get("vertices", edges.ravel())
     size = np.linalg.norm(p[edges[:, 0]] - p[edges[:, 1]], axis=1)
@@ -46,7 +46,7 @@ def evaluate(recipe, draw=None, reference=None, capture=None):
     limit = number(recipe.get("max_p99", 3), 1, 10000, "max_p99")
     minimum = number(recipe.get("min_move", 1e-6), 0, 100, "min_move")
     if not recipe.get("tests") or not isinstance(recipe["tests"], list):
-        raise ValueError("至少提供一个形变测试")
+        raise ValueError("少なくとも1つの変形テストを指定すること")
     result = []
     for idx, case in enumerate(recipe["tests"]):
         fields(case, ["object", "name", "keys", "bones", "companions"])
@@ -61,7 +61,7 @@ def evaluate(recipe, draw=None, reference=None, capture=None):
             for name, angles in case.get("bones", {}).items():
                 arm = ob.find_armature()
                 if not arm or name not in arm.pose.bones or len(angles) != 3:
-                    raise ValueError(f"{ob.name} 找不到骨骼或旋转参数错误 {name}")
+                    raise ValueError(f"{ob.name} にボーンが見つからないか回転パラメータが不正: {name}")
                 b = arm.pose.bones[name]
                 matrices.append((b, b.matrix_basis.copy()))
                 rot = Matrix.Identity(4)
@@ -71,7 +71,7 @@ def evaluate(recipe, draw=None, reference=None, capture=None):
             bpy.context.view_layer.update()
             after, e2, new = sample(ob)
             if before.shape != after.shape or not np.array_equal(edges, e2):
-                raise ValueError("求值期间顶点或连接关系有变化")
+                raise ValueError("評価中に頂点またはトポロジ接続が変化した")
             delta = np.linalg.norm(after - before, axis=1)
             moved = delta > minimum
             active = (size > 1e-7) & moved[edges].any(axis=1)
@@ -94,7 +94,7 @@ def evaluate(recipe, draw=None, reference=None, capture=None):
                 else:
                     key, ref_edges, ref_ratio, ref_move = reference[idx]
                     if key != topology(ob.data) or not np.array_equal(edges, ref_edges):
-                        raise ValueError("基准与候选的网格连接关系不同")
+                        raise ValueError("基準と候補版のメッシュ接続関係が異なる")
                     worse = (all_ratios > limit) & (all_ratios > ref_ratio * 1.1)
                     collapsed = (all_ratios < 0.01) & (ref_ratio >= 0.01)
                     row.update(
@@ -121,5 +121,5 @@ def evaluate(recipe, draw=None, reference=None, capture=None):
         tests=result,
         passed=all(t["passed"] for t in result),
         regression_free=all(t["regression_free"] for t in result) if reference is not None else None,
-        scope="测量实际位移和受影响边长倍率，不判断表情观感、穿模或权重美观",
+        scope="実変位と影響を受けたエッジ長倍率を計測する。表情の見栄え、めり込み、ウェイトの美しさは判定しない",
     )

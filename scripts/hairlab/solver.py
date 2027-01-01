@@ -15,7 +15,7 @@ def bounded_quadratic(H, g, cap, equality=None):
     else:
         c, value = equality
         if np.linalg.norm(c) < 1e-12:
-            raise ValueError("长度约束没有可调方向")
+            raise ValueError("長さ制約に調整可能な方向がない")
         q, rhs = [c], [value]
     active = {}
     for _ in range(5*n+10):
@@ -28,7 +28,7 @@ def bounded_quadratic(H, g, cap, equality=None):
             else:
                 v = np.linalg.solve(H,-g)
         except np.linalg.LinAlgError as exc:
-            raise ValueError("局部约束冲突或秩不足，请增加可动区间") from exc
+            raise ValueError("局所制約が競合しているかランク不足。可動区間を広げること") from exc
         x = v[:n]
         if abs(x).max() > cap+1e-8:
             i = np.argmax(abs(x))
@@ -41,41 +41,41 @@ def bounded_quadratic(H, g, cap, equality=None):
             del active[list(active)[np.argmin(lam)]]
             continue
         return x
-    raise ValueError("在指定移动范围内无法收敛，请调整约束")
+    raise ValueError("指定された移動範囲内で収束しなかった。制約を調整すること")
 
 
 def smooth(lock, op):
     keys(op, {"lock","range","knots","preserve","limit_mm","length","strength","max_peak_deg"}, "solve")
     view = op.get("preserve","front")
     if view not in AXIS:
-        raise ValueError("preserve 可选 front, side, top")
+        raise ValueError("preserve は front, side, top から選択すること")
     axis = AXIS[view]
     hold = op.get("length",True)
     if type(hold)!=bool:
-        raise ValueError("length 需要 true / false")
+        raise ValueError("length は true / false にすること")
     cap = finite(op.get("limit_mm",1.),"limit_mm",.00001,500)
     strength = finite(op.get("strength",1.),"strength",0,1)
     P = lock.paths()
     if "knots" in op:
         if "range" in op:
-            raise ValueError("range 和 knots 不能同时使用")
+            raise ValueError("range と knots は同時指定できない")
         lo,hi = op["knots"]
         for x in (lo, hi):
             finite(x,"knots",0,P.shape[1]-1,True)
     else:
         a,b = vector(op.get("range",[0,1]),"range",2)
         if not 0<=a<b<=1:
-            raise ValueError("range 应为 0 到 1 之间的有序区间")
+            raise ValueError("range は 0〜1 の昇順区間にすること")
         s = arc(lock.points)
         lo,hi = [int(abs(s-x).argmin()) for x in (a,b)]
     if hi-lo < 5:
-        raise ValueError("至少需要 6 个采样点，两端各固定两个点")
+        raise ValueError("サンプル点は6点以上必要（両端2点ずつ固定）")
     before = P.copy()
     old = before[:,lo:hi+1,:]
     mean = old.mean(0)
     ds = length(np.diff(mean,axis=0))
     if np.min(ds) < 1e-6:
-        raise ValueError("重合的导向点不能求解")
+        raise ValueError("重複したガイド点ではソルブできない")
     # Integrated squared second derivative on the ORIGINAL mean arc grid.
     I = np.eye(len(mean))
     D = np.diff(np.diff(I,axis=0)/ds[:,None],axis=0)/np.sqrt(.5*(ds[:-1]+ds[1:]))[:,None]
@@ -109,12 +109,12 @@ def smooth(lock, op):
             break
         x = w
     else:
-        raise ValueError(f"{lock.key} 在长度和位移上限内未能收敛")
+        raise ValueError(f"{lock.key} は長さおよび移動上限内で収束しなかった")
     delta = np.zeros_like(lock.points)
     delta[lo:hi+1,axis] = R@x
     dl = lengths(x).sum(1)
     if abs(x).max()>cap+1e-7 or (hold and abs(np.mean(dl-L))>1e-5):
-        raise ValueError(f"{lock.key} 局部约束未达到")
+        raise ValueError(f"{lock.key} の局所制約を満たせなかった")
     lock.shift(delta)
     after = lock.paths()
     report = dict(lock=lock.key, knots=[lo,hi], variables=len(x), preserved=view,
@@ -160,10 +160,10 @@ def evaluate_rule(rule, locks, head):
     s = arc(p)
     low,high = vector(rule.get("range",[0,1]),"range",2)
     if not 0<=low<high<=1:
-        raise ValueError(f"{k} range 超出 0..1")
+        raise ValueError(f"{k} の range が 0..1 の範囲外")
     zone = (s>=low-1e-10)&(s<=high+1e-10)
     if not zone.any():
-        raise ValueError(f"{k} range 内没有采样点")
+        raise ValueError(f"{k} の range 内にサンプル点がない")
     mm = finite(rule.get("mm",0),"mm",0,500)
     if kind in ("cover","gap"):
         gap, direction = _contact(lock,locks[rule["other"]],rule)
@@ -180,7 +180,7 @@ def evaluate_rule(rule, locks, head):
         gap = np.min(np.where(active,d[:,:,2]-limit+mm,np.inf),1)
         direction = np.broadcast_to([0.,0.,1.],p.shape)
     else:
-        raise ValueError(f"未知约束 {kind}")
+        raise ValueError(f"未知の制約: {kind}")
     gap = np.where(zone,gap,np.inf)
     i = int(np.argmin(gap))
     overlap = bool(np.isfinite(gap[i]))
@@ -189,7 +189,7 @@ def evaluate_rule(rule, locks, head):
     result = dict(**rule, target_mm=mm, measured_mm=round(float(gap[i]),5) if overlap else None,
                   at=float(s[i]) if overlap else None, satisfied=valid)
     if not overlap and kind=="cover":
-        result["reason"] = "投影没有重合区域"
+        result["reason"] = "投影に重なり領域がない"
     return result,direction,missing,zone
 
 

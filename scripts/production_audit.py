@@ -20,7 +20,7 @@ def face_islands(bm, selected):
     """Count shared-edge components. Contact, coincident points and loose edges do not join faces."""
     pending = {f for f in bm.faces if all(v.index in selected for v in f.verts)}
     if not pending:
-        raise ValueError("--connected 选区没有完整面，请检查顶点组范围")
+        raise ValueError("--connected の選択範囲に完全な面がない。頂点グループの範囲を確認すること")
     starts = []
     for face in bm.faces:
         if face not in pending:
@@ -40,7 +40,7 @@ def face_islands(bm, selected):
 def topology(ob, cfg):
     region = ob.vertex_groups.get(cfg["region"]) if cfg["region"] else None
     if cfg["region"] and not region:
-        raise ValueError(f"{ob.name} 没有顶点组 {cfg['region']}")
+        raise ValueError(f"{ob.name} に頂点グループ {cfg['region']} がない")
     mesh = ob.data
     rig = ob.find_armature()
     deform = {g.index for g in ob.vertex_groups if rig and g.name in rig.data.bones
@@ -64,7 +64,7 @@ def topology(ob, cfg):
             if len(w)>cfg["influences"]:
                 problems["over_limit"].append(v.index)
     if not selected:
-        raise ValueError(ob.name+" 没有选中顶点")
+        raise ValueError(ob.name+" に選択頂点がない")
     bm = bmesh.new()
     try:
         bm.from_mesh(mesh)
@@ -114,7 +114,7 @@ def mesh_report(scene, cfg):
     rows, materials, images, rigs, selected = [], set(), set(), set(), []
     for pat in cfg["only"]:
         if not any(o.type=="MESH" and fnmatchcase(o.name,pat) for o in scene.objects):
-            raise ValueError("没有匹配网格 "+pat)
+            raise ValueError("一致するメッシュがない: "+pat)
     for ob in scene.objects:
         if ob.type!="MESH" or (cfg["only"] and not any(fnmatchcase(ob.name,p) for p in cfg["only"])):
             continue
@@ -134,7 +134,7 @@ def mesh_report(scene, cfg):
         rows.append(row)
         selected.append(ob)
     if not rows:
-        raise ValueError("未选中 Mesh")
+        raise ValueError("Mesh が選択されていない")
     totals = dict(triangles=sum(r["triangles"] for r in rows), materials=len(materials),
                   vertices=sum(r["evaluated_vertices"] for r in rows),
                   bones=sum(len(r.bones) for r in rigs), slots=sum(r["slots_used"] for r in rows),
@@ -164,21 +164,21 @@ def mesh_report(scene, cfg):
 def motion_report(scene, cfg):
     rig = scene.objects.get(cfg["rig"])
     if not rig or rig.type!="ARMATURE":
-        raise ValueError("请指定场景中的骨架")
+        raise ValueError("シーン内のアーマチュアを指定すること")
     start,end = cfg["frames"] or [scene.frame_start,scene.frame_end]
     if end<=start or (cfg["loop"] and end-start<2):
-        raise ValueError("需要有效的采样区间，循环至少三帧")
+        raise ValueError("有効なサンプリング区間が必要（ループは最低3フレーム）")
     if cfg["root"] and cfg["root"] not in rig.pose.bones:
-        raise ValueError("根骨不存在")
+        raise ValueError("ルートボーンが存在しない")
     contacts = []
     for n,a,b in cfg["contact"]:
         if n not in rig.pose.bones or not start<=a<b<=end:
-            raise ValueError("支撑骨或区间无效 "+n)
+            raise ValueError("接地ボーンまたは区間が無効: "+n)
         contacts.append(dict(bone=n,start=a,end=b,drift=0.,peak=a))
     pairs = []
     for a,b in cfg["pair"]:
         if a==b or any(not scene.objects.get(n) or scene.objects[n].type!="MESH" for n in (a,b)):
-            raise ValueError("相交检查需要两个不同的网格")
+            raise ValueError("交差チェックには異なる2つのメッシュが必要")
         pairs.append(dict(objects=[a,b], frames=0, first=None))
     shapes = [o for o in scene.objects if o.type=="MESH" and o.find_armature()==rig and o.data.shape_keys]
     anim = rig.animation_data
@@ -230,7 +230,7 @@ def motion_report(scene, cfg):
     peaks = {}
     def record(key, name, value):
         if not isfinite(value):
-            raise ValueError("动作包含非有限值 "+name)
+            raise ValueError("モーションに非有限値が含まれている: "+name)
         if key not in peaks or value>peaks[key]["error"]:
             peaks[key] = dict(name=name,error=value)
     def turn(x,y):

@@ -32,7 +32,7 @@ def surfaces(graph, inverse, kinds):
         finally:
             obj.to_mesh_clear()
     if not triangles:
-        raise ValueError("没有可投影的可见几何体")
+        raise ValueError("投影可能な可視ジオメトリがない")
     tree = BVHTree.FromPolygons(np.concatenate(vertices), np.concatenate(triangles),
                                 all_triangles=True)
     return tree, np.concatenate(labels)
@@ -45,7 +45,7 @@ def view(scene):
     camera = scene.camera.evaluated_get(graph)
     data = camera.data
     if data.type not in {"ORTHO", "PERSP"}:
-        raise ValueError("几何投影只支持正交或透视相机")
+        raise ValueError("ジオメトリ投影は平行投影または透視投影カメラのみ対応")
     frame = np.asarray(data.view_frame(scene=scene), dtype=float)
     perspective = data.type == "PERSP"
     if perspective:
@@ -85,7 +85,7 @@ def project(scene, path, kinds):
                 depth[j, i] = -point.z
                 normal[j, i] = n
     if not obj_id.any():
-        raise ValueError("画幅内没有可见表面，请检查相机、--box 和部件显隐")
+        raise ValueError("画角内に可視サーフェスがない。カメラ・--box・パーツの表示設定を確認すること")
 
     # Boundaries, sharp creases and depth jumps on the same folded surface.
     # Compare adjacent slopes to avoid outlining a steep but continuous plane.

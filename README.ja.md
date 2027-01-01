@@ -4,30 +4,28 @@
   <img src="./assets/readme/nyxie-logo.png" width="100" height="100" alt="character-3d">
 </p>
 
-<h1 align="center">character-3d</h1>
+<h1 align="center">character-3d（日本語版）</h1>
 
 <p align="center">
   <strong>キャラクターの立ち絵をもとに、AI アシスタントが Blender で編集できる 3D モデルを作ります。</strong>
 </p>
 
 <p align="center">
-  <a href="./README.md">中文</a> · <a href="./README.en.md">English</a> · <strong>日本語</strong> · <a href="./README.ko.md">한국어</a> | <a href="./SKILL.md">文档</a> | <a href="./CONTRIBUTING.md">贡献</a> | <a href="https://github.com/CheshireMew/character-3d/issues">反馈</a>
+  <strong>日本語</strong> · <a href="https://github.com/CheshireMew/character-3d/blob/main/README.md">中文 (Upstream)</a> · <a href="./README.en.md">English</a> · <a href="./README.ko.md">한국어</a> | <a href="./SKILL.md">スキル定義</a> | <a href="./CONTRIBUTING.md">貢献</a> | <a href="https://github.com/maha0525/character-3d/issues">フィードバック</a>
 </p>
 
 <p align="center">
-  <a href="https://x.com/0xCheshire" title="X"><img src="https://img.shields.io/badge/X-%400xCheshire-000000?logo=x&amp;logoColor=white" alt="X：@0xCheshire"></a>
-  <a href="https://t.me/CheshireBTC" title="Telegram"><img src="https://img.shields.io/badge/Telegram-CheshireBTC-26A5E4?logo=telegram&amp;logoColor=white" alt="Telegram：CheshireBTC"></a>
-  <a href="https://blog.blacknico.com/" title="Blog"><img src="https://img.shields.io/badge/Blog-blog.blacknico.com-2E7D32?logo=rss&amp;logoColor=white" alt="博客：blog.blacknico.com"></a>
-  <a href="https://blacknico.com/" title="Homepage"><img src="https://img.shields.io/badge/Home-blacknico.com-1F6FEB?logo=googlechrome&amp;logoColor=white" alt="个人主页：blacknico.com"></a>
-</p>
-
-<p align="center">
-  <a href="https://github.com/CheshireMew/character-3d/stargazers"><img src="https://img.shields.io/github/stars/CheshireMew/character-3d?style=flat" alt="GitHub Stars"></a>
-  <a href="https://github.com/CheshireMew/character-3d/forks"><img src="https://img.shields.io/github/forks/CheshireMew/character-3d?style=flat" alt="GitHub Forks"></a>
-  <a href="https://github.com/CheshireMew/character-3d/blob/main/LICENSE"><img src="https://img.shields.io/github/license/CheshireMew/character-3d?style=flat" alt="Repository License"></a>
+  <a href="https://github.com/maha0525/character-3d/stargazers"><img src="https://img.shields.io/github/stars/maha0525/character-3d?style=flat" alt="GitHub Stars"></a>
+  <a href="https://github.com/maha0525/character-3d/forks"><img src="https://img.shields.io/github/forks/maha0525/character-3d?style=flat" alt="GitHub Forks"></a>
+  <a href="https://github.com/maha0525/character-3d/blob/main/LICENSE"><img src="https://img.shields.io/github/license/maha0525/character-3d?style=flat" alt="Repository License"></a>
 </p>
 
 <!-- readme-header:end -->
+
+> [!NOTE]
+> このリポジトリは [CheshireMew/character-3d](https://github.com/CheshireMew/character-3d) の **日本語版フォーク** です。
+> AI アシスタントへ読み込ませた際に中国語が通常会話へ混入するのを防ぐため、`SKILL.md`、`agents/openai.yaml`、`references/` 配下の全リファレンス、`assets/TODO.md`、および `scripts/` 配下の CLI ヘルプ・エラーメッセージ・UI 文字列を日本語化しています（ライセンスは上流と同じ MPL-2.0）。
+> 作例 PDF（`examples/nyxie/nyxie-ai-modeling-guide.pdf`）および夜希モデル固有のプリセットデータのみ上流のまま保持しています。
 
 ## このスキルでできること
 
@@ -56,7 +54,7 @@ Agent Skills に対応し、画像の読み取り、ローカルファイルの�
 Node.js が入っているパソコンでターミナルを開き、次のコマンドを実行して使うアシスタントを選びます。
 
 ```sh
-npx skills add CheshireMew/character-3d
+npx skills add maha0525/character-3d
 ```
 
 ### 2. 立ち絵1枚から参考画像をそろえる
@@ -83,7 +81,7 @@ npx skills add CheshireMew/character-3d
 
 > $character-3d でこのパーツ分け済みのモデルを仕上げてください。体型と衣装はそのままに、目つきと前髪を原画に近づけてください。別名で保存し、原画と同じ角度のレンダリング画像を並べて見せてください。
 
-すでにモデルがある場合は、そのままアシスタントに渡して、直したい部分と残したい部分を伝えてください。[AI 生成モデルの仕上げ方](references/generated-models.md)（中国語）は一体型とパーツ分け済みの両方に対応しています。髪型を保ちながら色むらを消す方法や、ひだやレースを残して裾のギザギザを整える方法を紹介しています。
+すでにモデルがある場合は、そのままアシスタントに渡して、直したい部分と残したい部分を伝えてください。[AI 生成モデルの仕上げ方](references/generated-models.md)は一体型とパーツ分け済みの両方に対応しています。髪型を保ちながら色むらを消す方法や、ひだやレースを残して裾のギザギザを整える方法を紹介しています。
 
 ## 自分のキャラクター用の AI モデリングガイドの作り方
 
@@ -102,9 +100,9 @@ npx skills add CheshireMew/character-3d
 
 > $character-3d で私の立ち絵と三面図から短い AI モデリングガイドを作ってください。キャラクターの特徴が伝わる画像を選び、残したい体の比率や表情、間違えやすいパーツの重なりや取り付け方を書き添えてください。推測した部分は明記してください。
 
-[『夜希 Nyxie AI モデリングガイド』](./examples/nyxie/nyxie-ai-modeling-guide.pdf)は作例です。夜希の修正過程や動作テストも含むため、同じ章立てや分量にする必要はありません。[PDF をダウンロード（中国語、129ページ、約35 MB）](https://github.com/CheshireMew/character-3d/raw/refs/heads/main/examples/nyxie/nyxie-ai-modeling-guide.pdf) · [図版索引](./examples/nyxie/nyxie-ai-modeling-guide.index.json)
+[『夜希 Nyxie AI モデリングガイド』](./examples/nyxie/nyxie-ai-modeling-guide.pdf)は作例です。夜希の修正過程や動作テストも含むため、同じ章立てや分量にする必要はありません。[PDF をダウンロード（中国語作例、129ページ、約35 MB）](https://github.com/maha0525/character-3d/raw/refs/heads/main/examples/nyxie/nyxie-ai-modeling-guide.pdf) · [図版索引](./examples/nyxie/nyxie-ai-modeling-guide.index.json)
 
-## 詳しい手順（中国語）
+## 詳しい手順
 
 [頭部と体のモデリング](references/modeling.md) · [髪のブロック分けと調整](references/hair.md) · [AI 生成モデルの仕上げ](references/generated-models.md)
 
@@ -112,14 +110,6 @@ npx skills add CheshireMew/character-3d
 
 [体型の調整と衣装の確認](references/body.md) · [輪郭とまなざしの修正](references/face-revision.md) · [動きと映像出演](references/performance.md)
 
-## Star History
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/CheshireMew/character-3d/star-history/star-history-dark.svg">
-  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/CheshireMew/character-3d/star-history/star-history.svg">
-  <img alt="character-3d の GitHub スター数の推移" src="https://raw.githubusercontent.com/CheshireMew/character-3d/star-history/star-history.svg">
-</picture>
-
 ## ライセンスと素材
 
-スキル、スクリプト、付属文書には [MPL-2.0](LICENSE) を適用します。夜希のキャラクターデザイン、原画、レンダリング画像、サンプルのガイドは作例として掲載しており、このライセンスの対象外です。キャラクターのプロジェクト、元のモデル、テクスチャは同梱していません。[素体の一覧](references/bases.json)には入手先と読み込み設定を記載しています。第三者の素材を使う際は、それぞれの利用条件を確認してください。
+スキル、スクリプト、付属文書には [MPL-2.0](LICENSE) を適用します（原著作：[CheshireMew/character-3d](https://github.com/CheshireMew/character-3d)、Copyright (c) 2026 CheshireMew）。夜希のキャラクターデザイン、原画、レンダリング画像、サンプルのガイドは作例として掲載しており、このライセンスの対象外です。キャラクターのプロジェクト、元のモデル、テクスチャは同梱していません。[素体の一覧](references/bases.json)には入手先と読み込み設定を記載しています。第三者の素材を使う際は、それぞれの利用条件を確認してください。

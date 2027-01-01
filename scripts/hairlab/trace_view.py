@@ -14,11 +14,11 @@ def render(source,page,data):
     return TEMPLATE.replace("@IMAGE",html.escape(href,quote=True)).replace("@DATA",body)
 
 
-TEMPLATE="""<!doctype html><html lang="zh-CN"><meta charset="utf-8">
+TEMPLATE="""<!doctype html><html lang="ja"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>HairLab · 发流与遮挡</title>
+<title>HairLab · 髪の流れと遮蔽</title>
 <style>
-*{box-sizing:border-box}body{margin:0;color:#292438;background:#f4f3f8;font:15px/1.6 'Microsoft YaHei UI',sans-serif}
+*{box-sizing:border-box}body{margin:0;color:#292438;background:#f4f3f8;font:15px/1.6 'Yu Gothic UI','Meiryo',sans-serif}
 main{display:grid;grid-template-columns:minmax(0,1fr) 340px;max-width:1500px;margin:auto;gap:16px;padding:16px}
 section,aside{background:white;border-radius:18px}section{position:sticky;top:16px;align-self:start;overflow:hidden}
 aside{padding:20px;max-height:calc(100vh - 32px);overflow:auto}svg{display:block;width:100%;height:calc(100vh - 32px)}
@@ -33,21 +33,21 @@ label{display:inline-block;margin-right:6px;cursor:pointer}input{accent-color:#6
 </style>
 <main><section><svg id="scene" xmlns="http://www.w3.org/2000/svg">
 <image id="ref" href="@IMAGE"/><path id="ink" stroke="#322e40" fill="none" stroke-width="1.4" stroke-linecap="round"/><g id="lines"></g><g id="cross"></g></svg></section>
-<aside><h1>发流与遮挡</h1>
+<aside><h1>髪の流れと遮蔽</h1>
 <div id="tabs"></div>
-<p>箭头沿发束指向发梢。虚线表示证据较弱。点编号可单独查看。</p>
+<p>矢印は髪束に沿って毛先を指す。破線は根拠が弱い区間。番号クリックで単独表示。</p>
 <div id="extras">
-<label id="switch"><input id="outline" type="checkbox">线稿底图</label>
-<label><input id="before" type="checkbox">旧路径</label>
-<label><input id="hints" type="checkbox">引导点</label>
+<label id="switch"><input id="outline" type="checkbox">線画ベース</label>
+<label><input id="before" type="checkbox">旧パス</label>
+<label><input id="hints" type="checkbox">ガイド点</label>
 </div>
-<label><input id="marks" type="checkbox" checked>显示走向</label>
-<label><input id="zoom" type="checkbox" checked>放大交点</label>
+<label><input id="marks" type="checkbox" checked>流れを表示</label>
+<label><input id="zoom" type="checkbox" checked>交点を拡大</label>
 <h2 id="title"></h2><div id="bands"></div>
 <p id="detail"></p>
-<h2>局部遮挡</h2><div id="rows"></div>
-<p>选中交点时，绿色在外，橙色在内。灰色交点保留未知。数字表示交点附近的线条响应与两侧的比值。成对边界取各交点比值的中位数。</p>
-<a href="@IMAGE" target="_blank">打开原画 ↗</a></aside></main>
+<h2>局所遮蔽</h2><div id="rows"></div>
+<p>交点選択時は緑が外側、オレンジが内側。灰色交点は未判定。数値は交点付近の線応答と両側の比率。対境界は各交点比率の中央値を採用。</p>
+<a href="@IMAGE" target="_blank">原画を開く ↗</a></aside></main>
 <script>
 const data=@DATA, $=id=>document.getElementById(id);
 const [w,h]=data.size, svg=$("scene");
@@ -59,46 +59,46 @@ $("ink").setAttribute("d",data._outline||"");
 $("switch").hidden=!data._outline;
 $("extras").hidden=!corrected.length&&!data._outline;
 if(!corrected.length)for(const k of ["before","hints"])$(k).parentElement.style.display="none";
-let mode=corrected.length?"修正处":groups.length?"主发组":"全图",active=-1,focusKey="";
-const buttons=["主发组","全图","原画"];
+let mode=corrected.length?"修正箇所":groups.length?"メイン束群":"全体",active=-1,focusKey="";
+const buttons=["メイン束群","全体","原画"];
 if(!groups.length)buttons.shift();
-if(corrected.length)buttons.unshift("修正处");
+if(corrected.length)buttons.unshift("修正箇所");
 buttons.forEach(label=>{let b=document.createElement("button");b.textContent=label;
  b.onclick=()=>{mode=label;active=-1;focusKey="";$("marks").checked=mode!=="原画";if(mode==="原画")$("outline").checked=false;draw()};$("tabs").append(b)});
-$("title").textContent="逐束看走向";
+$("title").textContent="束ごとの流れ";
 function select(key){
  focusKey=key===focusKey?"":key;active=-1;$("marks").checked=true;
- if(mode==="原画")mode=groups.length?"主发组":"全图";draw()
+ if(mode==="原画")mode=groups.length?"メイン束群":"全体";draw()
 }
-const labels={sweep:"主弧线",crossing:"有交点支持的局部边线",detail:"短分叉",short:"范围不足",weak:"可见段不足",duplicate:"重复边线"};
+const labels={sweep:"メインカーブ",crossing:"交点裏付けのある局所輪郭",detail:"短い分岐",short:"範囲不足",weak:"可視区間不足",duplicate:"重複輪郭"};
 function report(key,hit){
- if(hit?.contacts)return (hit.over?hit.over+" 从外侧经过。":"未确认遮挡。")+"边界交点共 "+hit.contacts.length+" 处，其中 "+hit.contacts.filter(c=>c.vote).length+" 处有方向证据。";
- if(hit)return (hit.over?"两侧可见度和局部方向都支持这一顺序。":"局部线索不足，未用于约束遮挡。")+" 交点 ("+hit.xy.join(", ")+")";
- if(!key&&mode==="修正处")return "按标注确定发束走向，再沿原画找两侧边界。浅色带表示估计宽度。勾选旧路径可对照纠正前的接线。";
- if(!key)return Object.keys(data.tracks).length+" 条候选边线，"+groups.length+" 组用于造型。"+
-  (data.selection?"按发尾高度估计内外层。交点上的遮挡单独判读。":"");
+ if(hit?.contacts)return (hit.over?hit.over+" が外側を通過。":"遮蔽未確認。")+"境界交点は計 "+hit.contacts.length+" 箇所、うち "+hit.contacts.filter(c=>c.vote).length+" 箇所に方向根拠あり。";
+ if(hit)return (hit.over?"両側の可視度と局所方向がいずれもこの順序を支持。":"局所手がかり不足のため遮蔽制約に未使用。")+" 交点 ("+hit.xy.join(", ")+")";
+ if(!key&&mode==="修正箇所")return "アノテーションで髪束の流れを決め、原画沿いに両側境界を探索。淡色帯は推定幅。旧パスにチェックすると補正前の接続と比較できる。";
+ if(!key)return "候補輪郭 "+Object.keys(data.tracks).length+" 本、造形採用 "+groups.length+" グループ。"+
+  (data.selection?"毛先高さから内外層を推定。交点の遮蔽は個別に判定。":"");
  const l=data.tracks[key],p=l.sweep_px;
  const desc=p.slice(1).map(([x,y],i)=>{
    let diff=x-p[i][0],down=y>=p[i][1]?"下":"上";
-   return Math.abs(diff)<.028*(data.hem_y-data.crown_y)?"向"+down:(diff>0?"右":"左")+down
+   return Math.abs(diff)<.028*(data.hem_y-data.crown_y)?down+"方向":(diff>0?"右":"左")+down
  });
- const state=data.bundles[key],role=state?(state.kind==="under"?"内层":"外层"):"未采用";
+ const state=data.bundles[key],role=state?(state.kind==="under"?"内層":"外層"):"未採用";
  if(l.ribbon){
   const travel=[],pts=l.points,step=Math.max(2,Math.floor(pts.length/6));
   for(let i=0;i<pts.length-1;i+=step){
    const [u,v]=pts[Math.min(i+step,pts.length-1)],dx=u-pts[i][0],dy=v-pts[i][1];
-   const name=["向右","右下","向下","左下","向左","左上","向上","右上"][(Math.round(Math.atan2(dy,dx)*4/Math.PI)+8)%8];
+   const name=["右","右下","下","左下","左","左上","上","右上"][(Math.round(Math.atan2(dy,dx)*4/Math.PI)+8)%8];
    if(travel[travel.length-1]!==name&&Math.hypot(dx,dy)>7)travel.push(name);
   }
-  return key+" · "+role+" · "+travel.join(" → ")+"。双边都有线条支持的采样点占 "+Math.round(l.ribbon.paired_fraction*100)+"%。"+(l.ribbon.parent?"沿 "+l.ribbon.parent+" 分出。":"");
+  return key+" · "+role+" · "+travel.join(" → ")+"。両側に線根拠があるサンプル点比率 "+Math.round(l.ribbon.paired_fraction*100)+"%。"+(l.ribbon.parent?l.ribbon.parent+" から分岐。":"");
  }
- return key+" · "+role+" · "+desc.join(" → ")+"。"+(labels[l.selection]||"指定边线")+"，可见段占 "+Math.round(l.coverage*100)+"%。"+
-   (p.length>2?"转弯位置 "+p.slice(1,-1).map(q=>"("+q.join(", ")+")").join("、"):"")
+ return key+" · "+role+" · "+desc.join(" → ")+"。"+(labels[l.selection]||"指定輪郭")+"、可視区間比率 "+Math.round(l.coverage*100)+"%。"+
+   (p.length>2?"屈曲位置 "+p.slice(1,-1).map(q=>"("+q.join(", ")+")").join("、"):"")
 }
 const rows=data.crossings.slice().sort((a,b)=>Number(!!b.over)-Number(!!a.over));
 for(const [i,r] of rows.entries()){
  let b=document.createElement("button");b.className="pair";
- b.textContent=(i+1)+"  "+(r.over?r.over+" 盖住 "+r.under:r.pair.join(" × ")+"  未判定");
+ b.textContent=(i+1)+"  "+(r.over?r.over+" が "+r.under+" の上":r.pair.join(" × ")+"  未判定");
  let m=document.createElement("small");m.textContent=r.pair.map((k,j)=>k+" "+r.continuity[j].toFixed(2)).join("  /  ");
  b.append(m);b.onclick=()=>{active=active===i?-1:i;focusKey="";$("marks").checked=true;draw()};$("rows").append(b)
 }
@@ -112,7 +112,7 @@ function draw(){
  const hit=rows[active],zoom=!!hit&&$("zoom").checked;
  const R=.145*h;
  let box=zoom?[hit.xy[0]-R,hit.xy[1]-R,2*R,2*R]:[0,0,w,h];
- if(!hit&&(mode==="修正处"||focusKey)&&$("zoom").checked){
+ if(!hit&&(mode==="修正箇所"||focusKey)&&$("zoom").checked){
   const pts=(focusKey?[focusKey]:corrected).flatMap(k=>data.tracks[k].points);
   const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]),pad=h*.085;
   box=[Math.min(...xs)-pad,Math.min(...ys)-pad,Math.max(...xs)-Math.min(...xs)+2*pad,Math.max(...ys)-Math.min(...ys)+2*pad]
@@ -121,7 +121,7 @@ function draw(){
  svg.setAttribute("viewBox",box.join(" "));
  Array.from($("tabs").children).forEach(b=>b.classList.toggle("on",!hit&&!focusKey&&b.textContent===mode));
  Array.from($("rows").children).forEach((b,i)=>b.classList.toggle("on",i===active));
- const shown=mode==="修正处"?corrected:mode==="全图"||!groups.length?Object.keys(data.tracks):groups;
+ const shown=mode==="修正箇所"?corrected:mode==="全体"||!groups.length?Object.keys(data.tracks):groups;
  $("bands").replaceChildren();
  for(const k of shown){
   let b=document.createElement("button");b.textContent=k;b.onclick=()=>select(k);

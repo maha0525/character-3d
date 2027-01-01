@@ -25,47 +25,47 @@ STANDARD = [[0, 1.8, 1.8, 1.1, 0], [.22, 9., 11., 5., 2], [.63, 13., 14., 6., 4]
 def finite(x, tag, low=-100000, high=100000, integer=False):
     if (type(x) not in ((int,) if integer else (int, float))
             or not np.isfinite(x) or not low <= x <= high):
-        raise ValueError(f"{tag} 应在 {low} 和 {high} 之间")
+        raise ValueError(f"{tag} は {low}〜{high} の範囲にすること")
     return x
 
 
 def array(value, cols, tag, *, knots=False):
     x = np.asarray(value, float)
     if x.ndim != 2 or x.shape[1] != cols or len(x) < 2 or not np.isfinite(x).all():
-        raise ValueError(f"{tag} 需要至少两行 {cols} 列的数值")
+        raise ValueError(f"{tag} には {cols} 列×2行以上の数値が必要")
     if knots and (x[0, 0] != 0 or x[-1, 0] != 1 or np.any(np.diff(x[:, 0]) <= 0)):
-        raise ValueError(f"{tag} 首列要从 0 严格递增到 1")
+        raise ValueError(f"{tag} の1列目は 0 から 1 へ厳密に単調増加にする必要がある")
     return x
 
 
 def vector(x, tag, size=3):
     a = np.asarray(x, float)
     if a.shape != (size,) or not np.isfinite(a).all():
-        raise ValueError(f"{tag} 需要 {size} 个有限值")
+        raise ValueError(f"{tag} には {size} 個の有限値が必要")
     return a
 
 
 def keys(obj, allowed, tag):
     if not isinstance(obj, dict):
-        raise ValueError(f"{tag} 需要 JSON 对象")
+        raise ValueError(f"{tag} には JSON オブジェクトが必要")
     extra = set(obj)-set(allowed)
     if extra:
-        raise ValueError(f"{tag} 未知参数 {sorted(extra)}")
+        raise ValueError(f"{tag} に未知のパラメータがある: {sorted(extra)}")
 
 
 def validate_head(h):
     keys(h, {"center", "radii", "surface", "eyes", "landmarks", "coverage"}, "head")
     vector(h.get("center"), "center")
     if min(vector(h.get("radii"), "radii")) <= 0:
-        raise ValueError("头模三个半径应为正值")
+        raise ValueError("頭部モデルの3半径は正の値にすること")
     if "surface" in h:
         a = np.asarray(h["surface"], float)
         if a.ndim != 2 or min(a.shape)<3 or not np.isfinite(a).all() or a.min() <= 0:
-            raise ValueError("头皮半径采样无效")
+            raise ValueError("頭皮半径のサンプリングが無効")
     for name, eye in h.get("eyes", {}).items():
         vector(eye["center"], name)
         if min(vector(eye["radii"], name, 2)) <= 0:
-            raise ValueError(f"{name} 眼睛半径应为正值")
+            raise ValueError(f"{name} の目の半径は正の値にすること")
     for name, pt in h.get("landmarks", {}).items():
         vector(pt, name)
 
@@ -75,28 +75,28 @@ def recipe(spec):
     keys(raw, DEFAULTS, "recipe")
     cfg = {**DEFAULTS, **raw}
     if cfg["style"] not in STYLES or cfg["bangs"] not in BANGS:
-        raise ValueError(f"style 可选 {STYLES}，bangs 可选 {BANGS}")
+        raise ValueError(f"style は {STYLES}、bangs は {BANGS} から選択すること")
     if cfg["style"]=="layered_bob":
         from .layered import parameters
         cfg["layered"]=parameters(cfg["layered"])
     elif cfg["layered"]:
-        raise ValueError("layered 参数需要 layered_bob")
+        raise ValueError("layered パラメータには layered_bob が必要")
     if cfg["finish"]:
         from .layered import finish_parameters
         cfg["finish"]=finish_parameters(cfg["finish"])
     if cfg["dress"]:
         from .dressing import settings
         if "binding" in spec:
-            raise ValueError("分阶段造型需要可裁切的发束配方")
+            raise ValueError("段階スタイリングには裁断可能な髪束レシピが必要")
         cfg["dress"]=settings(cfg["dress"])
         if cfg["dress"]["flow"] and cfg["style"]!="layered_bob":
-            raise ValueError("参考图发组需要 layered_bob")
+            raise ValueError("参考画像の髪束グループには layered_bob が必要")
     if not isinstance(cfg["mounts"],dict):
-        raise ValueError("mounts 需按配饰集合名设置")
+        raise ValueError("mounts はアクセサリコレクション名ごとに設定すること")
     cols=spec.get("context",{}).get("collection") or []
     for name,opt in cfg["mounts"].items():
         if "context" in spec and name not in ([cols] if isinstance(cols,str) else cols):
-            raise ValueError(f"请用 --context 指定发饰集合 {name}")
+            raise ValueError(f"--context で髪飾りコレクション {name} を指定すること")
         keys(opt,{"gap_mm","x_mm","z_mm","tilt_deg"},name)
         for key,val in opt.items():
             finite(val,key,-90,90)
@@ -116,11 +116,11 @@ def recipe(spec):
     finite(cfg["symmetry"], "symmetry", 0, 1)
     finite(cfg["part"], "part", -.8, .8)
     if type(cfg["ahoge"]) != bool:
-        raise ValueError("ahoge 需要 true/false")
+        raise ValueError("ahoge には true/false が必要")
     for tag in ("color", "highlight"):
         cols = vector(cfg[tag], tag)
         if (cols < 0).any() or (cols > 1).any():
-            raise ValueError(f"{tag} 需要 0 到 1 之间的线性 RGB")
+            raise ValueError(f"{tag} には 0〜1 のリニア RGB が必要")
     return cfg
 
 
@@ -226,7 +226,7 @@ def generated(head, cfg, overrides):
             theta = abs(radians(turn))
             drop = c[2]-ztip-rad*sin(theta)
             if drop < 1:
-                raise ValueError(f"{k} 可用垂长不足，需降低发尾或调整卷曲半径")
+                raise ValueError(f"{k} の有効垂下長が不足している。毛先を下げるかカール半径を調整すること")
             fall = np.linspace(0, drop, max(4,int(drop/2)+2))
             phi = theta*np.linspace(.001,1,36) if theta>.0001 else np.empty(0)
             travel = np.r_[fall, drop+rad*phi]
@@ -334,27 +334,27 @@ def construct(k, item, locks, head, cfg, cuts=None):
     t = np.linspace(0,1,n)
     axis = vector(item.get("axis",[1,0,0]),k+".axis")
     if length(axis) < 1e-6:
-        raise ValueError(f"{k} 宽度轴不能为零")
+        raise ValueError(f"{k} の幅軸は 0 ベクトルにできない")
     parent = item.get("parent",item.get("mirror",""))
     origin = locks.get(parent)
     profile = item.get("profile",STANDARD)
     default_tip = "point"
     if any(type(item.get(k2,False))!=bool for k2 in ("fit","keep_front")):
-        raise ValueError(f"{k} fit 和 keep_front 需要 true / false")
+        raise ValueError(f"{k} の fit と keep_front は true / false にすること")
     if not isinstance(item.get("group","custom"),str):
-        raise ValueError(f"{k} group 应为字符串")
+        raise ValueError(f"{k} の group は文字列にすること")
     if "sampled" in item:
         # A finished section and its centre must stay on the same station. A
         # parent here describes the junction, not another path to resample.
         keys(item, {"sampled","axis","group","parent","at","enabled"}, k)
         if cfg["style"] != "custom" or cfg.get("dress"):
-            raise ValueError(f"{k} sampled 需要不重复造型的 custom 配方")
+            raise ValueError(f"{k} の sampled には再造形しない custom レシピが必要")
         rows = array(item["sampled"],7,k+".sampled")
         if not 8 <= len(rows) <= 512 or (length(np.diff(rows[:,:3],axis=0)) < 1.e-7).any():
-            raise ValueError(f"{k} 需要 8 到 512 个不重合的相邻截面")
+            raise ValueError(f"{k} には重複しない隣接断面が 8〜512 個必要")
         tip = rows[-1,3:6]
         if (rows[:-1,3:6] <= 0).any() or not ((tip == 0).all() or (tip > 0).all()):
-            raise ValueError(f"{k} 截面宽厚应为正，尖端可同时为零")
+            raise ValueError(f"{k} の断面幅・厚みは正の値にすること（先端のみ全て 0 可）")
         if parent:
             finite(item.get("at",.72),k+".at",0,1)
         return Lock(k,item.get("group","custom"),rows[:,:3].copy(),rows[:,3:].copy(),
@@ -405,12 +405,12 @@ def construct(k, item, locks, head, cfg, cuts=None):
         q = array(item["points"],3,k+".points")
         p = interp(t,np.column_stack((arc(q),q)),len(q)<n)
     else:
-        raise ValueError(f"{k} 缺少 points / surface / front+depth / parent / mirror")
+        raise ValueError(f"{k} に points / surface / front+depth / parent / mirror が不足している")
     root = p[0].copy()
     if "offset" in item:
         v = interp(t,array(item["offset"],4,k+".offset",knots=True))
         if "parent" in item and (length(v[0])>1e-8 or length(v[1])>.5):
-            raise ValueError(f"{k} 分支起点应与父束连接，请把偏移从零平缓展开")
+            raise ValueError(f"{k} の分岐始点は親束に接続させること。オフセットは 0 から滑らかに広げること")
         p += v
     if "tip_offset_mm" in item:
         p += ease((t-.12)/.88)[:,None]*vector(item["tip_offset_mm"],k+".tip")
@@ -420,7 +420,7 @@ def construct(k, item, locks, head, cfg, cuts=None):
         p += x[:,None]*w+y[:,None]*b
     table = array(profile,5,k+".profile",knots=True)
     if np.any(table[:-1,1:4]<=0) or np.any(table[-1,1:4]<0):
-        raise ValueError(f"{k} 截面宽厚应为正，尖端可为零")
+        raise ValueError(f"{k} の断面幅・厚みは正の値にすること（先端のみ 0 可）")
     t = arc(p)
     prof = interp(t,table)
     if item.get("view_facing"):
@@ -438,7 +438,7 @@ def construct(k, item, locks, head, cfg, cuts=None):
     if item.get("tip",default_tip) == "point":
         prof[-1,:3] = 0
     elif item.get("tip",default_tip)!="flat" or min(prof[-1,:3])<=0:
-        raise ValueError(f"{k} 平头需要非零末端截面，tip 可选 point / flat")
+        raise ValueError(f"{k} のフラット先端には非ゼロの終端断面が必要。tip は point / flat から選択")
     if cuts is not None and cfg.get("dress"):
         from .dressing import cut
         cuts[k]=cut(k,item.get("group","custom"),parent,prof,p,cfg["dress"])
@@ -459,33 +459,33 @@ def construct(k, item, locks, head, cfg, cuts=None):
         for view, data in item["project"].items():
             dims = {"front":[0,2],"side":[1,2],"top":[0,1]}.get(view)
             if dims is None:
-                raise ValueError(f"{k} 未知视角 {view}")
+                raise ValueError(f"{k} の未知の視点: {view}")
             targets = interp(t,array(data,3,k+".project",knots=True))
             for dim,col in zip(dims,targets.T):
                 if dim in anchors and abs(anchors[dim]-col).max()>.001:
-                    raise ValueError(f"{k} 多视图在 {'XYZ'[dim]} 轴上矛盾，偏差 {abs(anchors[dim]-col).max():.3f} mm")
+                    raise ValueError(f"{k} のマルチビューが {'XYZ'[dim]} 軸で矛盾している（偏差 {abs(anchors[dim]-col).max():.3f} mm）")
                 anchors[dim] = col
                 lock.points[:,dim] = col
         lock.anchors = anchors
     if "parent" in item and length(lock.points[0]-root)>.001:
-        raise ValueError(f"{k} 头皮间距或投影约束会使分支脱离")
+        raise ValueError(f"{k} の頭皮クリアランスまたは投影制約により分岐が離脱してしまう")
     return lock
 
 
 def definitions(spec, cfg):
     overrides = spec.get("locks",{})
     if not isinstance(overrides,dict):
-        raise ValueError("locks 应为按发束 ID 索引的对象")
+        raise ValueError("locks は髪束 ID をキーとするオブジェクトにすること")
     for k,item in overrides.items():
         if not isinstance(k,str) or not k or len(k.encode())>40:
-            raise ValueError("发束 ID 长度应为 1 到 40 字节")
+            raise ValueError("髪束 ID の長さは 1〜40 バイトにすること")
         keys(item,OPTIONS,k)
     auto = generated(spec["head"],cfg,overrides)
     result = {}
     for k in dict.fromkeys((*auto,*overrides)):
         patch = overrides.get(k,{})
         if type(patch.get("enabled",True))!=bool:
-            raise ValueError(f"{k} enabled 需要 true / false")
+            raise ValueError(f"{k} の enabled は true / false にすること")
         owner = auto.get(k,{}).get("parent")
         if not patch.get("enabled",True) or (owner and not overrides.get(owner,{}).get("enabled",True)):
             continue
@@ -493,11 +493,11 @@ def definitions(spec, cfg):
         if "sampled" in sources:
             sources.discard("parent")
         if len(sources)>1 or ("depth" in patch and "front" not in patch):
-            raise ValueError(f"{k} 需要唯一的位置来源，front 和 depth 同时提供")
+            raise ValueError(f"{k} には一意の位置ソースが必要（front と depth は同時指定）")
         for name in ("curl_angle_deg","curl_radius_mm","length_offset_mm"):
             if name in patch and (sources or name not in auto.get(k,{})):
-                raise ValueError(f"{k} 自定义路径不使用 {name}，请编辑 bend 或 offset")
+                raise ValueError(f"{k} のカスタムパスでは {name} を使用できない。bend または offset を編集すること")
         if "parent" not in patch and {"at","root_across","root_inset"} & set(patch) and (sources or not owner):
-            raise ValueError(f"{k} at、root_across 和 root_inset 需要 parent")
+            raise ValueError(f"{k} の at・root_across・root_inset には parent が必要")
         result[k] = {**({} if sources else auto.get(k,{})),**patch}
     return result

@@ -7,7 +7,7 @@ from .geometry import arc, length
 
 def write(path,model,key):
     if path.suffix.lower()!=".html":
-        raise ValueError("sheet --out 使用 .html 文件")
+        raise ValueError("sheet --out には .html ファイルを指定すること")
     o=model.locks[key]
     data=model.unpack(key)
     data["samples"]=o.samples().round(5).tolist()
@@ -21,11 +21,11 @@ def write(path,model,key):
     return dict(file=str(path),id=key,stations=len(o.points),length_mm=data["len"])
 
 
-PathTemplate="""<!doctype html><html lang="zh-CN"><meta charset="utf-8">
+PathTemplate="""<!doctype html><html lang="ja"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>@@NAME@@ · 发束展开图</title>
+<title>@@NAME@@ · 髪束展開図</title>
 <style>
-*{box-sizing:border-box}body{background:#f6f5f1;color:#2e3041;font:15px/1.65 system-ui,"Microsoft YaHei",sans-serif;margin:0}
+*{box-sizing:border-box}body{background:#f6f5f1;color:#2e3041;font:15px/1.65 system-ui,"Yu Gothic UI","Meiryo",sans-serif;margin:0}
 main{max-width:1200px;padding:4vw;margin:auto}
 header,section,.rule{display:flex;justify-content:space-between;align-items:baseline;gap:20px;flex-wrap:wrap}
 header{border-bottom:1px solid #c9c8d3;padding-bottom:16px}
@@ -43,23 +43,23 @@ table{width:100%;text-align:center;font-size:14px;border-collapse:collapse}
 td,th{padding:7px;border-bottom:1px solid #e2e2e5}th{font-weight:400;color:#686978}
 #read{background:#ede9fb}#table{overflow-x:auto}
 </style>
-<main><header><h1><b>@@NAME@@</b>　发束展开图</h1><span id="meta"></span></header>
-<div class="slider"><span>发根</span><input id="slider" aria-label="发束采样点" type="range" min="0" step="1">
-<span>发尾</span><output id="value"></output></div>
-<div class="rule"><div id="station"></div><label><input id="fill" type="checkbox" checked> 显示截面采样</label></div>
+<main><header><h1><b>@@NAME@@</b>　髪束展開図</h1><span id="meta"></span></header>
+<div class="slider"><span>根元</span><input id="slider" aria-label="髪束サンプル点" type="range" min="0" step="1">
+<span>毛先</span><output id="value"></output></div>
+<div class="rule"><div id="station"></div><label><input id="fill" type="checkbox" checked> 断面サンプルを表示</label></div>
 <section><article><h2>正面 · X / Z</h2><svg id="front" viewBox="0 0 300 380"></svg></article>
-<article><h2>侧面 · Y / Z</h2><svg id="side" viewBox="0 0 300 380"></svg></article>
-<article><h2 id="title">左右宽度 · 沿弧长展开</h2><svg id="width" viewBox="0 0 300 380"></svg></article></section>
+<article><h2>側面 · Y / Z</h2><svg id="side" viewBox="0 0 300 380"></svg></article>
+<article><h2 id="title">左右幅 · 弧長沿い展開</h2><svg id="width" viewBox="0 0 300 380"></svg></article></section>
 <div id="table"><table><thead><tr id="thead"></tr></thead><tbody id="read"></tbody></table></div>
-<section id="summary"></section><footer>单位为毫米，正面朝向 −Y。紫色为导向线，橙色标出当前截面。沿导向线弧长取样，投影没有透视缩放。</footer></main>
+<section id="summary"></section><footer>単位は mm、正面方向は −Y。紫はガイドライン、オレンジは現在の断面。ガイドラインの弧長沿いにサンプリングしており、投影にパース歪みはない。</footer></main>
 <script>
 const d=@@DATA@@, by=id=>document.getElementById(id), rows=d.rows, n=rows.length,
 s=by('slider'), f=by('fill'), samples=d.samples;
 s.max=n-1;s.value=Math.round(.63*(n-1));
-by('meta').textContent=d.group+' · '+n+' 个截面 · 中心线长 '+d.len.toFixed(2)+' mm';
+by('meta').textContent=d.group+' · '+n+' 断面 · 中心線長 '+d.len.toFixed(2)+' mm';
 let limits=rows.map((r,i)=>[-r[4],r[5]]);
 if(d.fiber){
- by('title').textContent='横向范围 · 沿弧长展开';
+ by('title').textContent='横幅範囲 · 弧長沿い展開';
  limits=samples.map((xs,i)=>[Math.min(...xs.map(a=>a[0]))-rows[i][1],Math.max(...xs.map(a=>a[0]))-rows[i][1]]);
 }
 const path=(p,c,w=1,other='')=>'<polyline points="'+p.map(q=>q.join(',')).join(' ')+'" fill="none" stroke="'+c+'" stroke-width="'+w+'" stroke-linejoin="round" '+other+'/>';
@@ -86,12 +86,12 @@ for(const k of [0,1]){
     lines+=path(samples.map(group=>map(group[j])),'#b0a2dc',.76,'opacity=".48"');
  planes.push({mid,lines,map});
 }
-let head=['X','Y','Z',...(d.fiber?['左侧跨度','右侧跨度']:['左半宽','右半宽','厚度','扭转角 °'])];
+let head=['X','Y','Z',...(d.fiber?['左側スパン','右側スパン']:['左半幅','右半幅','厚み','ねじれ角 °'])];
 by('thead').innerHTML=head.map(t=>'<th>'+t+'</th>').join('');
 function show(){
  const i=+s.value,r=rows[i];
  by('value').textContent=(100*r[0]).toFixed(1)+'%';
- by('station').textContent='采样点 '+i+' / '+(n-1)+'　·　距发根 '+(d.len*r[0]).toFixed(2)+' mm';
+ by('station').textContent='サンプル点 '+i+' / '+(n-1)+'　·　根元から '+(d.len*r[0]).toFixed(2)+' mm';
  by('read').innerHTML=[r[1],r[3],r[2],...(d.fiber?[-limits[i][0],limits[i][1]]:r.slice(4))].map(z=>'<td>'+z.toFixed(2)+'</td>').join('');
  for(const k of [0,1]){
    const {mid,lines,map}=planes[k];
@@ -101,5 +101,5 @@ function show(){
  by('width').innerHTML=grid+path(outline,'#7863aa',1.3,'style="fill:#e7e2f5"')+path([[150,15],[150,365]],'#7754a4',1.3,'stroke-dasharray="4 3"')+path([line(0)[i],line(1)[i]],'#ed7a45',3)+dot([150,15+350*r[0]],4,'#ca5431');
 }
 s.oninput=f.onchange=show;show();
-by('summary').innerHTML=d.solves.map(x=>'<article><h2>区段 '+x.knots.join(' – ')+'</h2><p>侧面折角中位数　<b>'+x.before.side.median.toFixed(2)+'° → '+x.after.side.median.toFixed(2)+'°</b></p>最大位移 '+x.max_move_mm.toFixed(3)+' mm　·　固定视图偏移 '+x.projected_drift_mm.toFixed(3)+' mm</article>').join('');
+by('summary').innerHTML=d.solves.map(x=>'<article><h2>区間 '+x.knots.join(' – ')+'</h2><p>側面折れ角の中央値　<b>'+x.before.side.median.toFixed(2)+'° → '+x.after.side.median.toFixed(2)+'°</b></p>最大移動量 '+x.max_move_mm.toFixed(3)+' mm　·　固定ビューずれ '+x.projected_drift_mm.toFixed(3)+' mm</article>').join('');
 </script></html>"""

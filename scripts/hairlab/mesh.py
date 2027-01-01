@@ -56,7 +56,7 @@ def surface(lock, sides, card, collection, mat):
     mesh.from_pydata((verts/units()).tolist(),[],faces)
     mesh.update()
     if mesh.validate(verbose=False):
-        raise ValueError(f"{name} 网格无效")
+        raise ValueError(f"{name} のメッシュが無効")
     mesh.polygons.foreach_set("use_smooth",np.ones(len(faces),bool))
     if not card:
         mesh.polygons[-1].use_smooth = False

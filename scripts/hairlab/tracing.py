@@ -23,7 +23,7 @@ def sample(a,xy):
 def point(p,size):
     p=np.asarray(p,float)
     if p.shape!=(2,) or not ((p>=0)&(p<np.asarray(size))).all():
-        raise ValueError("坐标必须在参考图内")
+        raise ValueError("座標は参考画像の範囲内にする必要がある")
     return p
 
 
@@ -42,14 +42,14 @@ class Drawing:
                     "view","center_x","crown_y","hem_y","bundles","selection","ribbons","lineart"},"flow")
         self.view=guide.get("view","back")
         if self.view not in ("front","back","side","three","left","rear-three"):
-            raise ValueError("不支持的视角")
+            raise ValueError("未対応の視点")
         self.part=point(guide["part_px"],self.size)
         box=guide.get("bounds_px",[0,0,*self.size])
         if len(box)!=4:
-            raise ValueError("bounds_px 需要左、上、右、下")
+            raise ValueError("bounds_px には左・上・右・下の4値が必要")
         self.lo,self.hi=np.array(box[:2],float),np.array(box[2:],float)
         if (self.lo<0).any() or (self.hi>self.size).any() or min(self.hi-self.lo)<30:
-            raise ValueError("检查参考图范围")
+            raise ValueError("参考画像の範囲を確認すること")
         self.scale=float(max(.45,(self.hi[1]-self.lo[1])/790))
         self.gap=finite(guide.get("max_gap_px",min(120,21*self.scale)),"max_gap_px",0,120)
         self.step=3.5*self.scale
@@ -89,7 +89,7 @@ class Drawing:
         space=finite(guide.get("spacing_px",30*self.scale),"spacing_px",1,self.size[0])
         ix,_=find_peaks(row,distance=space,height=.24,prominence=.18)
         if len(ix)>80:
-            raise ValueError("横截面过密，请增大 spacing_px")
+            raise ValueError("断面サンプルが密すぎる。spacing_px を大きくすること")
         return [(f"S{i+1:02}",np.array([x0+k,y],float)) for i,k in enumerate(ix)]
 
     def follow(self,p,theta,sense):
@@ -155,7 +155,7 @@ class Drawing:
                     continue
                 paths[k]=line
         if not paths:
-            raise ValueError("未找到连续的发束边缘，请调整横截面位置")
+            raise ValueError("連続した髪束エッジが見つからない。断面位置を調整すること")
         return paths
 
 
@@ -349,7 +349,7 @@ def analyze(path,guide):
     paths=d.paths(guide)
     corrections=guide.get("ribbons",{})
     if not isinstance(corrections,dict) or not corrections.keys()<=paths.keys():
-        raise ValueError("ribbons 需要对应原始候选线的编号")
+        raise ValueError("ribbons には元の候補線の ID を指定すること")
     ribbons={}
     if corrections:
         from .lineart import ridge_map,solve_pair,pair_record
@@ -381,11 +381,11 @@ def analyze(path,guide):
     # Keep visible evidence distinct from the editable assignment of seams to
     # broad locks. The latter carries no hand-drawn path coordinates.
     if "selection" in guide and "bundles" in guide:
-        raise ValueError("selection 自动筛选和 bundles 手动选择请只用其一")
+        raise ValueError("selection（自動選別）と bundles（手動選択）はどちらか一方のみ指定すること")
     bundles=(select_bands(paths,records,crosses,guide,origin,end-origin,d.scale)
              if "selection" in guide else guide.get("bundles",{}))
     if not isinstance(bundles,dict) or not bundles.keys()<=paths.keys():
-        raise ValueError("选中的发组边线未识别到，请检查 tracks")
+        raise ValueError("選択した髪束グループの輪郭線が認識できなかった。tracks を確認すること")
     bundles=dict(bundles)
     for k,hint in corrections.items():
         if "kind" in hint:
@@ -393,7 +393,7 @@ def analyze(path,guide):
             records[k]["selection"]="guided"
         owner=hint.get("parent")
         if owner and (k not in bundles or owner not in bundles or owner==k or owner in corrections):
-            raise ValueError(f"{k} 需要一个已选的独立主束")
+            raise ValueError(f"{k} には選択済みの独立メイン束が必要")
     center=finite(guide.get("center_x",float(d.part[0])),"center_x",0,d.size[0])
     output=dict(format=1,view=d.view,size=d.size,part_px=d.part.tolist(),center_x=center,crown_y=origin,
                 hem_y=end,tracks=records,crossings=crosses,bundles=bundles,

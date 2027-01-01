@@ -11,16 +11,16 @@ from character_materials import coordinate, incoming, sample
 
 def _mesh(ob, name):
     if ob.type != "MESH" or ob.mode != "OBJECT" or ob.data.users != 1:
-        raise ValueError("请在对象模式下选择已独立的网格")
+        raise ValueError("オブジェクトモードでシングルユーザーのメッシュを選択すること")
     if not name.strip() or len(name.encode("utf-8")) > 50:
-        raise ValueError("请给本次修正起一个简短的名称")
+        raise ValueError("今回の修正に簡潔な名称を付けること")
     return ob.data
 
 
 def _indices(values, size):
     ids = [index(i) for i in values]
     if not ids or min(ids) < 0 or max(ids) >= size or len(ids) != len(set(ids)):
-        raise ValueError("选区为空、编号重复或超出当前网格范围")
+        raise ValueError("選択が空、インデックス重複、または現在メッシュの範囲外")
     return ids
 
 
@@ -30,7 +30,7 @@ def _check_faces(mesh, points, ids, moved):
     tri = array(mesh.loop_triangles, "vertices", 3, np.int32)
     affected = np.isin(tri, ids).any(axis=1)
     if not affected.any():
-        raise ValueError("修边点没有关联面")
+        raise ValueError("輪郭修正対象点に関連する面がない")
     local = tri[affected]
     original = points[local]
     candidate = points.copy()
@@ -41,7 +41,7 @@ def _check_faces(mesh, points, ids, moved):
         return np.cross(x[:, 1] - x[:, 0], x[:, 2] - x[:, 0])
 
     if np.any((normals(original) * normals(edited)).sum(axis=1) <= 0):
-        raise ValueError("修边涉及退化或翻转的面，请缩小范围或减小位移")
+        raise ValueError("輪郭修正により縮退面または反転面が発生するため、範囲を狭めるか変位を小さくすること")
     low = np.minimum(original.min((0, 1)), edited.min((0, 1)))
     high = np.maximum(original.max((0, 1)), edited.max((0, 1)))
     near = ~affected
@@ -59,7 +59,7 @@ def _check_faces(mesh, points, ids, moved):
         return {(i, j) for i, j in part.overlap(whole) if set(faces[i]).isdisjoint(faces[j])}
 
     if contacts(candidate) - contacts(points):
-        raise ValueError("修边产生新的非相邻面相交，请保留接触处或另选弧段")
+        raise ValueError("輪郭修正で非隣接面との新たな交差が発生するため、接触部を保持するか別の弧区間を選ぶこと")
 
 
 def repair_outline(ob, name, *, chain, damaged, view, max_move, protected=()):
@@ -73,11 +73,11 @@ def repair_outline(ob, name, *, chain, damaged, view, max_move, protected=()):
     ids = _indices(damaged, len(mesh.vertices))
     marked = set(ids)
     if not marked <= set(chain) or marked.intersection(protected):
-        raise ValueError("缺陷必须在轮廓内且不能包含受保护点")
+        raise ValueError("欠陥頂点は輪郭内にあり、かつ保護対象点を含まないこと")
     offsets = [i for i, v in enumerate(chain) if v in marked]
     start, end = offsets[0], offsets[-1]
     if start < 2 or end + 2 >= len(chain) or end - start + 1 != len(ids):
-        raise ValueError("每次处理一段连续缺陷，前后各留两个正常点")
+        raise ValueError("1回につき連続する1区間の欠陥を処理し、前後に各2点の正常頂点を残すこと")
     segment = chain[start-2:end+3]
     ids = segment[2:-2]
     required = {tuple(sorted(edge)) for edge in zip(segment, segment[1:])}
@@ -85,19 +85,19 @@ def repair_outline(ob, name, *, chain, damaged, view, max_move, protected=()):
     for edge in edges[np.isin(edges[:, 0], segment)]:
         required.discard(tuple(sorted(edge)))
     if required:
-        raise ValueError("相邻采样点必须由真实网格边相连")
+        raise ValueError("隣接するサンプル頂点は実際のメッシュエッジで接続されていること")
     keys = mesh.shape_keys
     if keys:
         if not keys.use_relative or name in keys.key_blocks:
-            raise ValueError("修边需要相对形态键和未占用的名称")
+            raise ValueError("輪郭修正には相対シェイプキーと未使用の名称が必要")
         for key in keys.key_blocks:
             if key != keys.reference_key and key.value and not key.mute:
                 if any(key.data[i].co != key.relative_key.data[i].co for i in segment):
-                    raise ValueError("此段已有生效的修形，请在实际形态上另行取线")
+                    raise ValueError("この区間にはすでに有効な形状修正があるため、実際の形状上で改めて線を取ること")
     direction = np.asarray(view, dtype=float)
     if (direction.shape != (3,) or not np.isfinite(direction).all() or
             not np.linalg.norm(direction) or not np.isfinite(max_move) or max_move <= 0):
-        raise ValueError("请给出正交观察方向和正的世界坐标位移上限")
+        raise ValueError("平行投影の視線方向と正のワールド座標変位上限を指定すること")
     direction = direction / np.linalg.norm(direction)
     basis = keys.reference_key.data if keys else mesh.vertices
     points = array(basis, "co", 3)
@@ -106,10 +106,10 @@ def repair_outline(ob, name, *, chain, damaged, view, max_move, protected=()):
     chord = p[-2] - (p[-2] @ direction) * direction
     span = np.linalg.norm(chord)
     if not np.isfinite(span) or not span:
-        raise ValueError("轮廓在此角度重合")
+        raise ValueError("この角度では輪郭が重なっている")
     t = (p @ chord) / span**2
     if not np.all(np.diff(t) > 0):
-        raise ValueError("轮廓存在折返或遮挡，请在转折处分段")
+        raise ValueError("輪郭に折り返しまたは遮蔽があるため、屈曲箇所で分割すること")
     normal = np.cross(direction, chord / span)
     height = p @ normal
     # Endpoints have height zero. Fit the remaining cubic coefficients from
@@ -121,13 +121,13 @@ def repair_outline(ob, name, *, chain, damaged, view, max_move, protected=()):
     shift = u * (1 - u) * (a + b * u) - height[2:-2]
     peak = float(np.max(np.abs(shift)))
     if not np.isfinite(peak) or peak > max_move:
-        raise ValueError(f"拟合需要位移 {peak:.6g}，超过指定上限，请复核曲线和尺度")
+        raise ValueError(f"フィットに必要な変位 {peak:.6g} が指定上限を超えているため、カーブとスケールを再確認すること")
     moved = (points[ids] + shift[:, None] * np.linalg.solve(matrix, normal)).astype('f')
     if not np.isfinite(moved).all() or np.array_equal(points[ids], moved):
-        raise ValueError("没有可写入的有效修正")
+        raise ValueError("書き込み可能な有効な修正がない")
     peak = float(np.max(np.linalg.norm((moved - points[ids]) @ matrix.T, axis=1)))
     if peak > max_move:
-        raise ValueError("写入精度下的实际位移超过指定上限")
+        raise ValueError("書き込み精度での実変位が指定上限を超えている")
     _check_faces(mesh, points, ids, moved)
     if not keys:
         ob.shape_key_add(name="Basis", from_mix=False)
@@ -149,7 +149,7 @@ def _patch_colors(mesh, slot, faces, stains, image_node, uv):
     for face in faces:
         poly = mesh.polygons[face]
         if poly.material_index != slot:
-            raise ValueError("请按材质分开选面")
+            raise ValueError("マテリアルごとに分けて面を選択すること")
         if not stains.isdisjoint(poly.vertices):
             donors.update(poly.vertices)
         for j in poly.loop_indices:
@@ -157,7 +157,7 @@ def _patch_colors(mesh, slot, faces, stains, image_node, uv):
             v = loop.vertex_index
             xy = tuple(uv.data[j].uv)
             if coords.setdefault(v, xy) != xy:
-                raise ValueError("选区跨越 UV 接缝，请在两侧分别取色")
+                raise ValueError("選択範囲が UV シームを跨いでいるため、両側で別々にサンプリングすること")
             corners[v].append(j)
             if v in stains:
                 prev = j - 1 if j > poly.loop_start else j + poly.loop_total - 1
@@ -165,26 +165,26 @@ def _patch_colors(mesh, slot, faces, stains, image_node, uv):
             e = mesh.edges[loop.edge_index]
             edge_count[e.index] += 1
             if edge_count[e.index] > 2 or (edge_count[e.index] > 1 and (e.use_seam or e.use_edge_sharp)):
-                raise ValueError("请沿接缝或硬边拆分选区")
+                raise ValueError("シームまたはシャープエッジに沿って選択範囲を分割すること")
             x, y = e.vertices
             neighbors[x].add(y)
             neighbors[y].add(x)
     if not stains <= coords.keys():
-        raise ValueError("所有污点都须位于选定面内")
+        raise ValueError("すべての汚れ頂点は選択面内に含まれていること")
     for fan in fans.values():
         # Faces that only touch at a vertex may belong to different layers.
         linked = fan.pop()
         while fan:
             adjacent = next((e for e in fan if e & linked), None)
             if adjacent is None:
-                raise ValueError("污点跨越仅共用顶点的两片表面，请分开选面")
+                raise ValueError("汚れが頂点のみを共有する2つの面領域を跨いでいるため、分けて面を選択すること")
             linked.update(adjacent)
             fan.remove(adjacent)
     colors = {}
     for i in donors - stains:
         c = sample(image_node, coords[i])
         if c is None or len(c) < 3 or (len(c) == 4 and c[3] < .999):
-            raise ValueError("相邻底色不可用或有透明裁切，请调整取样范围")
+            raise ValueError("隣接するベースカラーが取得不能または透過切り抜きを含むため、サンプリング範囲を調整すること")
         colors[i] = np.array(c[:3], dtype=float)
     # Expand in rings, always reading the previous ring before writing a new one.
     todo = stains.copy()
@@ -197,7 +197,7 @@ def _patch_colors(mesh, slot, faces, stains, image_node, uv):
                            for j in known]
                 layer[i] = np.average([colors[j] for j in known], axis=0, weights=weights)
         if not layer:
-            raise ValueError("污点所在表面没有相连的干净样本")
+            raise ValueError("汚れのある表面に隣接するクリーンなサンプルがない")
         colors.update(layer)
         todo.difference_update(layer)
     # Extend the color across all corners of affected polygons. A zero RGB
@@ -218,17 +218,17 @@ def clean_pigment(ob, name, *, slot, faces, stains, targets, strength=1., detail
     mat = ob.material_slots[slot].material
     targets = list(targets)
     if not mat or not mat.node_tree or not targets or name in mesh.attributes:
-        raise ValueError("请指定有效的材质输入和未占用的颜色属性名")
+        raise ValueError("有効なマテリアル入力と未使用のカラー属性名を指定すること")
     if not (0 <= strength <= 1 and 0 <= detail <= 1 and 0 < tolerance < float('inf')):
-        raise ValueError("强度和细纹保留量须在 0 到 1 之间，容差须为正数")
+        raise ValueError("強度と細部保持量は 0〜1 の範囲、許容差は正の数であること")
     sockets = [mat.node_tree.nodes[node].inputs[socket] for node, socket in targets]
     src = incoming(sockets[0])
     if (src is None or src.node.type != "TEX_IMAGE" or src.name != "Color" or
             any(s.type != "RGBA" or incoming(s) != src for s in sockets)):
-        raise ValueError("只支持由同一张底色图直接驱动的颜色输入")
+        raise ValueError("同一のベースカラー画像から直接駆動されるカラー入力のみ対応")
     uv_name, mode = coordinate(src.node, mesh)
     if not uv_name or uv_name not in mesh.uv_layers or src.node.mute:
-        raise ValueError(f"请先确认实际取色的 UV 和图像节点，当前映射为 {mode}")
+        raise ValueError(f"実際のサンプリング用 UV と画像ノードを先に確認すること（現在のマッピング: {mode}）")
     patch = _patch_colors(mesh, slot, faces, stains, src.node, mesh.uv_layers[uv_name])
     attr = mesh.color_attributes.new(name=name, type='FLOAT_COLOR', domain='CORNER')
     rgba = np.zeros((len(mesh.loops), 4), 'f')
@@ -249,26 +249,26 @@ def clean_pigment(ob, name, *, slot, faces, stains, targets, strength=1., detail
         node.location = (sockets[0].node.location.x + x, src.node.location.y + y)
         return node
 
-    paint = add('VertexColor', '局部底色', -1100, -400)
+    paint = add('VertexColor', '局所ベースカラー', -1100, -400)
     paint.layer_name = attr.name
-    distance = add('VectorMath', '偏色程度', -895, -400)
+    distance = add('VectorMath', '色ズレ量', -895, -400)
     distance.operation = 'DISTANCE'
     link(src, distance.inputs[0])
     link(paint.outputs['Color'], distance.inputs[1])
-    fade = add('MapRange', '细纹保留范围', -690, -400)
+    fade = add('MapRange', '細部保持範囲', -690, -400)
     fade.clamp = True
     fade.inputs['From Max'].default_value = tolerance
     fade.inputs['To Min'].default_value = 1. - detail
     link(distance.outputs['Value'], fade.inputs['Value'])
-    mask = add('Math', '净化强度', -690, -750)
+    mask = add('Math', '汚れ除去強度', -690, -750)
     mask.operation = 'MULTIPLY'
     link(paint.outputs['Alpha'], mask.inputs[0])
     mask.inputs[1].default_value = strength
-    amount = add('Math', '限制范围', -465, -400)
+    amount = add('Math', '適用範囲制限', -465, -400)
     amount.operation = 'MULTIPLY'
     link(mask.outputs[0], amount.inputs[0])
     link(fade.outputs[0], amount.inputs[1])
-    mix = add('MixRGB', '底色去污', -245, -400)
+    mix = add('MixRGB', 'ベースカラー汚れ除去', -245, -400)
     link(amount.outputs[0], mix.inputs[0])
     link(src, mix.inputs[1])
     link(paint.outputs['Color'], mix.inputs[2])

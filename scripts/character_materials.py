@@ -182,7 +182,7 @@ def neutral(mat, color, grid, style, warnings):
                 tree.links.new(mix.outputs[0], sock)
                 return
         elif n.type not in {"EMISSION", "BSDF_DIFFUSE"}:
-            warnings.add(f"{mat.name if mat else '-'}: {n.type} 按不透明近似")
+            warnings.add(f"{mat.name if mat else '-'}: {n.type} を不透明として近似")
         tree.links.new(ink, sock)
     visit(dest)
     return result
@@ -210,7 +210,7 @@ def override(scene, style, kinds):
             colors[ob.name_full] = list(color)
         use_grid = grid
         if grid and not any(u.active_render for u in getattr(ob.data, "uv_layers", ())):
-            warnings.add(f"{ob.name_full}: 无渲染 UV，标为洋红")
+            warnings.add(f"{ob.name_full}: レンダリング用 UV がないためマゼンタで表示")
             color, use_grid = (1.,0.,1.), None
         if not ob.material_slots:
             ob.data.materials.append(None)

@@ -12,10 +12,10 @@ def run():
         import bpy
         sc=bpy.context.scene
         if "HairLab.document" not in sc:
-            raise ValueError("当前场景没有 HairLab 文档")
+            raise ValueError("現在のシーンに HairLab ドキュメントがない")
         doc=bpy.data.texts.get(sc["HairLab.document"])
         if not doc:
-            raise ValueError("内嵌文档缺失")
+            raise ValueError("埋め込みドキュメントが見つからない")
         return dict(revision=sc["HairLab.revision"],design=sc.get("HairLab.design"),
                     spec=json.loads(doc.as_string()))
     if job["action"] in {"create","analyze-head","bind"}:

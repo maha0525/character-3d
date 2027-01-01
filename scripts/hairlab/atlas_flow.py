@@ -33,7 +33,7 @@ def compile_atlas(data, mapping):
         keys(mapping, {"frames","routes","measures","crossings","matches"}, "atlas")
         return _compile(data,mapping)
     except (IndexError, KeyError, TypeError) as exc:
-        raise ValueError(f"检查线稿、分区和对应关系，缺少或无效的字段 {exc}") from exc
+        raise ValueError(f"線画・エリア・対応関係を確認すること。不足または無効なフィールド: {exc}") from exc
 
 
 def _compile(data, mapping):
@@ -42,7 +42,7 @@ def _compile(data, mapping):
     def chart(view, points):
         cx,top,bottom = mapping['frames'][view]
         if bottom <= top:
-            raise ValueError("线稿需要从顶到发梢的垂直范围")
+            raise ValueError("線画には頭頂から毛先までの垂直範囲が必要")
         return (np.asarray(points)-[cx,top])/(bottom-top)
     def samples(keys):
         out = []
@@ -57,7 +57,7 @@ def _compile(data, mapping):
             out.extend(chart(v,xy))
         a=np.array(out)
         if len(a)<3 or np.ptp(a[:,1])<.075:
-            raise ValueError(f"线稿的有效走向太短 {keys}")
+            raise ValueError(f"線画の有効な流れが短すぎる: {keys}")
         return a
     bands={}
     for band in mapping['routes']:
@@ -66,7 +66,7 @@ def _compile(data, mapping):
         if kind=='pair':
             partner=band['opposite']
             if name==partner or any(k in bands or k not in source for k in (name,partner)):
-                raise ValueError(f"成对发束需要两个独立的线稿编号 {name} {partner}")
+                raise ValueError(f"ペア髪束には独立した2つの線画 ID が必要: {name} {partner}")
             p=arch_spine(band['arch'])
             for key,opposite,sign in ((name,partner,1),(partner,name,-1)):
                 bands[key]=dict(band,id=key,opposite=opposite,sign=sign,yaw=0,
@@ -84,7 +84,7 @@ def _compile(data, mapping):
             depth=(side-side[0])/max(.06,np.ptp(side))
             band=dict(band,depth=depth.round(6).tolist())
         if name in bands or kind not in ('wing','back','flank') or (band.get('mirror') and kind!='flank'):
-            raise ValueError(f"检查发组 {name}")
+            raise ValueError(f"髪束グループを確認すること: {name}")
         band=dict(band,zone=kind,spine=p.round(6).tolist(),width=band['width_mm']/300,
                   yaw=band.get('yaw',42 if kind=='flank' else 0), members=1, level=0)
         bands[name]=band
@@ -96,12 +96,12 @@ def _compile(data, mapping):
     matches=mapping.get("matches",{})
     for alias,real in matches.items():
         if alias.removeprefix("M.") not in source or real not in bands or alias in bands:
-            raise ValueError(f"检查同一发束的视图编号 {alias} 和 {real}")
+            raise ValueError(f"同一髪束の視点 ID を確認すること: {alias} と {real}")
     for a,b in mapping['crossings']:
         v=source[a][0]
         hit=next((c for c in views[v]['contacts'] if c['over']==a and c['under']==b),None)
         if not hit:
-            raise ValueError(f"线稿未标出 {a} 盖住 {b}")
+            raise ValueError(f"線画に {a} が {b} の上である指定がない")
         mirrored=bands[matches.get(a,a)].get("mirror") or "M."+a in matches
         for prefix in (['','M.'] if mirrored else ['']):
             over,under=[matches.get(prefix+k,prefix+k) for k in (a,b)]
@@ -109,7 +109,7 @@ def _compile(data, mapping):
             if prefix+a in matches or prefix+b in matches:
                 anchor=next((bands[prefix+k] for k in (a,b) if prefix+k in bands),None)
                 if anchor is None:
-                    raise ValueError(f"{a} 和 {b} 的交叉需要保留一条已知视角的走向")
+                    raise ValueError(f"{a} と {b} の交差には既知視点のパスを1本残す必要がある")
                 row['yaw']=anchor['yaw']
             order.append(row)
     # Proportions, not duplicate geometry, from the front and three-quarter drawings.
@@ -118,7 +118,7 @@ def _compile(data, mapping):
         face[name]=[samples([k])[-1].round(6).tolist() for k in ids]
     for k,n in [('fringe',2),('cheek',2),('crest',3)]:
         if len(face[k])<n:
-            raise ValueError(f"atlas.measures.{k} 至少需要 {n} 个发梢")
+            raise ValueError(f"atlas.measures.{k} には少なくとも {n} 個の毛先が必要")
     return dict(atlas=face,bands=bands,order=order,pitch_mm=8.,fan_mm=3.,
                 width_scale=1.,liner_inset_mm=13.,side_release_mm=0.,
                 curl_relief_mm=11.,nape_tuck_mm=19.)
@@ -211,7 +211,7 @@ def surface_route(head,cfg,b):
         # visible contour to a far-away crown point by a chord.
         pts=pts[pts[:,1]>=.154]
         if len(pts)<2:
-            raise ValueError(f"{b['id']} 在发顶下方缺少可见路径")
+            raise ValueError(f"{b['id']} に頭頂より下の可視パスが不足している")
         x=-pts[:,0]*ht*b.get('reach',1.)
         z=top-pts[:,1]*ht
         radius=side+6.

@@ -16,10 +16,10 @@ def setup(take):
     scene.frame_set(1)
     for key, value in profile.get("scene", {}).items():
         if scene.get(key) != value:
-            raise ValueError(f"场景版本不匹配，预期 {key} 为 {value}")
+            raise ValueError(f"シーンバージョン不一致: {key} の期待値は {value}")
     for key in profile.get("required", []):
         if not scene.get(key):
-            raise ValueError(f"缺少本版场景属性 {key}")
+            raise ValueError(f"本版のシーン属性 {key} が不足している")
     for target in [scene, rig, *[scene.objects[n] for n in profile.get("mute", [])]]:
         if target.animation_data:
             target.animation_data.action = None
@@ -28,7 +28,7 @@ def setup(take):
     controls = {**profile["face"], **profile.get("extra", {})}
     for key in controls:
         if key not in scene:
-            raise ValueError("无法驱动场景属性 " + key)
+            raise ValueError("駆動できないシーン属性: " + key)
     drivers = [(rig.pose.bones[name], axes) for name, axes in profile["bones"].items()]
     for bone, _ in drivers:
         bone.rotation_mode = "QUATERNION"

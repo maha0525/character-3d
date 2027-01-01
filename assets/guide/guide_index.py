@@ -15,7 +15,7 @@ def fingerprint(path):
 
 
 def cover_subtitle(book):
-    default = '' if 'AI 建模指导手册' in book['title'] else 'AI 建模指导手册'
+    default = '' if 'AI モデリングガイド' in book['title'] else 'AI モデリングガイド'
     return book.get('subtitle', default).strip()
 
 
@@ -30,7 +30,7 @@ def from_book(book):
 
     def reserve(key):
         if not isinstance(key, str) or not key.strip() or key in used:
-            raise ValueError(f'页或图缺少唯一编号：{key}')
+            raise ValueError(f'ページまたは図に一意の ID がない: {key}')
         used.add(key)
         return key
 
@@ -43,7 +43,7 @@ def from_book(book):
     approved = book.get('approved_sources')
     model = book.get('model_source')
     if ('approved_sources' in book or 'model_source' in book) and not isinstance(approved, dict):
-        raise ValueError('正式手册需要逐图登记 approved_sources')
+        raise ValueError('正式版ガイドでは図ごとに approved_sources の登録が必要')
     cover = dict(id='cover', title=guide_title(book), rows=[dict(figures=[book['cover']])])
     for n, page in enumerate([cover, *book['pages']], 1):
         key = reserve(page['id'])
@@ -55,13 +55,13 @@ def from_book(book):
                                              'scope', 'status', 'source') if k in fig}
                 entry.update(id=reserve(fig.get('id', f'{key}.{i}.{j}')), row=i, column=j,
                              label=row.get('label', ''), caption=crossrefs(fig.get('caption', '')))
-                entry.setdefault('role', '未标注')
-                entry.setdefault('status', '待核')
+                entry.setdefault('role', '未分類')
+                entry.setdefault('status', '未確認')
                 if approved is not None:
                     source = approved.get(fig['file'])
                     if (not source or source not in ('原画', model)
-                            or entry['status'] != '生效' or entry.get('source', source) != source):
-                        raise ValueError(f"{key} 的图片未通过本版选图核对：{fig['file']}")
+                            or entry['status'] not in ('有効', '生效') or entry.get('source', source) != source):
+                        raise ValueError(f"{key} の画像が本版の選定チェックを通過していない: {fig['file']}")
                     entry['source'] = source
                 item['figures'].append(entry)
         result.append(item)
@@ -89,7 +89,7 @@ def from_pdf(path):
             body = (page.extract_text() or '').strip()
             title = ' / '.join(titles.get(i, []))
             if not title:
-                title = body.splitlines()[0][:90] if body else '待核图页'
+                title = body.splitlines()[0][:90] if body else '未確認画像ページ'
             pages.append(dict(page=i+1, id=f'pdf-{i+1:03}', title=title, text=body,
                               figures=[], needs_visual=not body))
     return pages
@@ -98,12 +98,12 @@ def from_pdf(path):
 def label_pages(pages, labels, digest):
     """Curated labels belong to exactly one PDF. Never infer a target from its title."""
     if labels['sha256'] != digest:
-        raise ValueError('标注与 PDF 版本不符，请重新核对页码和图位')
+        raise ValueError('ラベルが PDF バージョンと一致しない。ページ番号と図の位置を再確認すること')
     seen = set()
     for row in labels['pages']:
         number = row['page']
         if number in seen or not 1 <= number <= len(pages):
-            raise ValueError(f'标注页码重复或越界：{number}')
+            raise ValueError(f'ラベルのページ番号が重複または範囲外: {number}')
         seen.add(number)
         target = pages[number-1]
         for key in ('id', 'tags', 'figures'):
@@ -114,22 +114,22 @@ def label_pages(pages, labels, digest):
         for part in [page, *page['figures']]:
             key = part['id']
             if not key.strip() or key in ids:
-                raise ValueError(f'标注需要唯一图号或页号：{key}')
+                raise ValueError(f'ラベルには一意の図 ID またはページ ID が必要: {key}')
             ids.add(key)
 
 
 def write_index(source, out, book=None, replace=False, labels=None):
     source, out = Path(source).resolve(), Path(out).resolve()
     if not out.name.endswith('.index.json') or out == source:
-        raise ValueError('索引请使用独立的 *.index.json 文件')
+        raise ValueError('索引には独立した *.index.json ファイルを使用すること')
     if out.exists() and not replace:
-        raise FileExistsError(f'索引已存在，换名或确认后用 --replace 更新：{out}')
+        raise FileExistsError(f'索引が既に存在する。別名にするか確認後に --replace で更新すること: {out}')
     kind = source.suffix.lower()
     if kind not in {'.pdf', '.json'} or source.name.endswith('.index.json'):
-        raise ValueError('输入应为 PDF 或 book.json')
+        raise ValueError('入力は PDF または book.json にすること')
     digest = fingerprint(source)
     if labels and (kind != '.pdf' or book is not None or labels.resolve() == out):
-        raise ValueError('外部图位标注只配合旧 PDF 使用，请将标注和索引分开保存')
+        raise ValueError('外部の図位置ラベルは旧 PDF 専用。ラベルと索引は別ファイルに保存すること')
     if kind == '.json':
         book = json.loads(source.read_text(encoding='utf-8-sig'))
     pages = from_book(book) if book is not None else from_pdf(source)
@@ -160,12 +160,12 @@ def find(index, words, key=None, page=None, limit=6):
     data = json.loads(index.read_text(encoding='utf-8-sig'))
     source = (index.parent / data['source']).resolve()
     if data['format'] != 1 or fingerprint(source) != data['sha256']:
-        raise ValueError('手册或版式已更换，请取当前版配套索引或重新建立索引')
+        raise ValueError('ガイドまたはレイアウトが変更されている。現行版に対応する索引を使うか再作成すること')
     if 'labels' in data and fingerprint(Path(data['labels'])) != data['labels_sha256']:
-        raise ValueError('图位标注已修改，请更新索引')
+        raise ValueError('図位置ラベルが変更されている。索引を更新すること')
     terms = [norm(w) for w in words if norm(w)]
     if not (terms or key or page) or limit < 1 or (page is not None and page < 1):
-        raise ValueError('请给关键词、--id 或 --page，页码和返回条数从 1 起算')
+        raise ValueError('キーワード、--id、または --page を指定すること。ページ番号と返却件数は 1 始まり')
     ranked = []
     for item in data['pages']:
         if page and item['page'] != page:

@@ -29,7 +29,7 @@ def history():
         return []
     items = json.loads(log.as_string())
     if not isinstance(items, list):
-        raise ValueError(f"工程中已有不兼容的 {HISTORY}")
+        raise ValueError(f"プロジェクト内に非互換の {HISTORY} がすでに存在する")
     return items
 
 
@@ -274,7 +274,7 @@ def difference(before, after, protect):
 def reopen(path):
     bpy.ops.wm.open_mainfile(filepath=str(path), load_ui=False, use_scripts=False)
     if Path(bpy.data.filepath).resolve() != path:
-        raise RuntimeError(f"工程重开不匹配 {path}")
+        raise RuntimeError(f"再オープンしたプロジェクトが一致しない: {path}")
     bpy.context.view_layer.update()
 
 
@@ -290,14 +290,14 @@ def revision(source, folder, cfg):
     base = snapshot(protect)
     for pattern in protect:
         if not any(fnmatchcase(k, pattern) for k in base):
-            raise ValueError(f"无匹配的保护对象 {pattern}")
+            raise ValueError(f"一致する保護対象がない: {pattern}")
     out = {"base": str(source), "base_sha256": cfg["source_hash"]}
     if cfg["command"] == "compare":
         candidate = Path(cfg["against"])
         expected = file_hash(candidate)
         reopen(candidate)
         if file_hash(candidate) != expected:
-            raise FileExistsError("比较期间候选发生变化")
+            raise FileExistsError("比較中に候補版が変更された")
     else:
         target = folder / (cfg["version"] + ".blend")
         if target.exists():
@@ -312,25 +312,25 @@ def revision(source, folder, cfg):
             out["applied"] = apply(cfg)
         bpy.context.view_layer.update()
         if Path(bpy.data.filepath).resolve() != source:
-            raise ValueError("patch 只能修改当前会话，不应自行打开或保存工程")
+            raise ValueError("patch は現在のセッションのみ変更すること。独自にプロジェクトを開いたり保存したりしてはならない")
         diff = difference(base, snapshot(protect), protect)
         if diff["violations"]:
-            raise FileExistsError(f"受保护对象发生变化 {diff['violations']}")
+            raise FileExistsError(f"保護対象オブジェクトが変更された: {diff['violations']}")
         out["entry"] = record(folder, script, cfg)
         candidate = folder / (".pending-" + uuid.uuid4().hex + ".blend")
         bpy.context.preferences.filepaths.save_version = 0
         if "FINISHED" not in bpy.ops.wm.save_as_mainfile(
                 filepath=str(candidate), compress=True, relative_remap=True, copy=True):
-            raise RuntimeError("保存候选失败")
+            raise RuntimeError("候補版の保存に失敗")
         reopen(candidate)
         if not history() or history()[-1] != out["entry"]:
-            raise RuntimeError(f"复建记录未保存 {candidate}")
+            raise RuntimeError(f"再構築履歴が保存されていない: {candidate}")
     out["diff"] = difference(base, snapshot(protect), protect)
     if file_hash(source) != cfg["source_hash"]:
-        raise FileExistsError("源工程已被修改，请重新检查")
+        raise FileExistsError("ソースプロジェクトが変更されているため、再確認すること")
     if cfg["command"] != "compare":
         if out["diff"]["violations"]:
-            raise FileExistsError(f"重开后发现受保护对象变化，候选保留于 {candidate}: {out['diff']['violations']}")
+            raise FileExistsError(f"再オープン後に保護対象オブジェクトの変化を検出したため、候補版を {candidate} に保持する: {out['diff']['violations']}")
         # Both names are on the project volume. Windows rename refuses an existing target.
         if os.name == "nt":
             candidate.rename(target)

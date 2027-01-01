@@ -18,7 +18,7 @@ def camera(name, keys, *, focal=60., shift=(0,0), focus=None, fstop=4.):
     r = scene.render
     aspect = r.resolution_x*r.pixel_aspect_x/(r.resolution_y*r.pixel_aspect_y)
     if not keys or focal<=0 or any(k[0]>=n[0] for k,n in zip(keys,keys[1:])):
-        raise ValueError("需要焦距和按时间排序的镜头")
+        raise ValueError("焦点距離と時系列順のキーフレームが必要")
     data = bpy.data.cameras.new(name)
     data.sensor_fit,data.sensor_width,data.lens = "HORIZONTAL",36.,focal
     data.shift_x,data.shift_y = shift
@@ -30,7 +30,7 @@ def camera(name, keys, *, focal=60., shift=(0,0), focus=None, fstop=4.):
     prev = None
     for frame,center,span,yaw,elevation in keys:
         if span<=0 or abs(elevation)>=90:
-            raise ValueError("画幅高度或仰角无效")
+            raise ValueError("画角の高さまたは仰角が無効")
         y,e = map(math.radians,(yaw,elevation))
         radial = Vector((math.sin(y)*math.cos(e),-math.cos(y)*math.cos(e),math.sin(e)))
         distance = span*aspect*data.lens/data.sensor_width
@@ -48,7 +48,7 @@ def camera(name, keys, *, focal=60., shift=(0,0), focus=None, fstop=4.):
 
 def lights(center, span, *, powers=(90,35,110), colors=((1,.89,.8),(.75,.85,1),(1,.9,1))):
     if span<=0 or len(powers)!=3 or len(colors)!=3:
-        raise ValueError("检查布光尺寸和三盏灯参数")
+        raise ValueError("ライティングサイズと3灯のパラメータを確認すること")
     results = []
     for name,off,power,rgb,radius in zip(("Key","Fill","Edge"),((-1,-1.3,1),(1,-1,.35),(.7,1,.85)),
                                         powers,colors,(1.1,1.6,.6)):
@@ -65,9 +65,9 @@ def passes(*, crypto_depth=6, transparent=True, composite=False):
     """Enable raw EXR layers. Optional pass-through tree for a fresh Blender 5 scene."""
     scene,layer = bpy.context.scene,bpy.context.view_layer
     if not 2<=crypto_depth<=16 or crypto_depth%2:
-        raise ValueError("Crypto 深度需要 2 到 16 的偶数")
+        raise ValueError("Crypto 深度は 2〜16 の偶数であること")
     if composite and scene.compositing_node_group:
-        raise ValueError("场景已有合成树，请保留原树并接入对应通道")
+        raise ValueError("シーンに既存のコンポジットツリーがある。既存ツリーを保持して該当パスを接続すること")
     for key in ("combined","z","normal","vector","diffuse_color","emit","ambient_occlusion",
                 "cryptomatte_object","cryptomatte_material"):
         setattr(layer,"use_pass_"+key,True)
@@ -97,7 +97,7 @@ def render_exr(project, name, frame):
     path = Path(project)/leaf(name)
     scene = bpy.context.scene
     if path.suffix.lower()!=".exr" or scene.render.image_settings.file_format!="OPEN_EXR_MULTILAYER":
-        raise ValueError("需要多层 EXR 输出设置和 .exr 文件名")
+        raise ValueError("マルチレイヤー EXR 出力設定と .exr ファイル名が必要")
     if path.exists():
         raise FileExistsError(path)
     old,f = scene.render.filepath,scene.frame_current
@@ -105,7 +105,7 @@ def render_exr(project, name, frame):
         scene.frame_set(frame)
         scene.render.filepath = str(path)
         if "FINISHED" not in bpy.ops.render.render(write_still=True) or not path.is_file():
-            raise RuntimeError("渲染失败")
+            raise RuntimeError("レンダリングに失敗")
     finally:
         scene.render.filepath = old
         scene.frame_set(f)
@@ -123,10 +123,10 @@ def channels(path):
             if not b:
                 break
             buf.extend(b)
-        raise ValueError("无效的 EXR 名称")
+        raise ValueError("無効な EXR 名称")
     with path.open("rb") as src:
         if int.from_bytes(src.read(4),"little")!=20000630:
-            raise ValueError("缺少 EXR 文件头")
+            raise ValueError("EXR ファイルヘッダが欠落")
         multipart = int.from_bytes(src.read(4),"little") & 0x1000
         result = []
         while True:
@@ -150,4 +150,4 @@ def channels(path):
                 break
         if result:
             return result
-    raise ValueError("无法从文件读取 EXR 通道")
+    raise ValueError("ファイルから EXR チャンネルを読み取れない")

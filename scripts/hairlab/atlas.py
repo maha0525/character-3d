@@ -34,12 +34,12 @@ def compile_atlas(source, spec, base):
     for item in spec['views']:
         vid = item["id"]
         if not re.fullmatch("[A-Z]+", vid) or vid in ids:
-            raise ValueError(f"视角编号无效 {vid}")
+            raise ValueError(f"無効な視点 ID: {vid}")
         ids.add(vid)
         image = (source/item['image']).resolve(strict=True)
         with Image.open(image) as im:
             if im.size != (w, h):
-                raise ValueError(f"线稿尺寸和标注不一致 {image}")
+                raise ValueError(f"線画サイズとアノテーションが不一致: {image}")
         try:
             href = quote(Path(os.path.relpath(image, base)).as_posix())
         except ValueError:
@@ -48,25 +48,25 @@ def compile_atlas(source, spec, base):
         for key, lock in item["locks"].items():
             paths = lock['visible']
             if not re.fullmatch(vid+r"[0-9]+", key) or key in ids:
-                raise ValueError(f"发束编号无效 {key}")
+                raise ValueError(f"無効な髪束 ID: {key}")
             ids.add(key)
             if not paths or any(len(run)<2 or not all(map(point,run)) or
                                 any(a==b for a,b in zip(run,run[1:])) for run in paths):
-                raise ValueError(f"检查可见线段坐标 {key}")
+                raise ValueError(f"可視線分の座標を確認すること: {key}")
             locks[key] = dict(lock, direction=directions(paths), contacts=[])
         contacts = []
         for i, c in enumerate(item['contacts']):
             a, b = c["pair"]
             if (a==b or a not in locks or b not in locks or
                     c['over'] not in (a,b,None) or not point(c['at'])):
-                raise ValueError(f"检查遮挡位置和编号 {c}")
+                raise ValueError(f"遮蔽位置と ID を確認すること: {c}")
             under = None if not c['over'] else b if c['over']==a else a
             contacts.append(dict(c,under=under))
             for k in (a,b):
                 locks[k]['contacts'].append(i)
         data['views'].append(dict(item, image=href, locks=locks, contacts=contacts))
     if not data['views'] or not all(v['locks'] for v in data['views']):
-        raise ValueError("需要至少一张带有发束路径的线稿")
+        raise ValueError("髪束パスを含む線画が少なくとも1枚必要")
     return data
 
 

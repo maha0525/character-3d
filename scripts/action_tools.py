@@ -18,14 +18,14 @@ def limb(rig, lower, *, angle=None, distance=None):
     end = rig.pose.bones[lower]
     base = end.parent
     if not base or (base.tail-end.head).length>1e-5:
-        raise ValueError("需要连续的两段骨")
+        raise ValueError("連続する2本のボーンが必要")
     if any(c.type=="IK" for c in end.constraints):
-        raise ValueError("已有 IK 约束")
+        raise ValueError("すでに IK コンストレイントが存在する")
     direction = (end.tail-base.head).normalized()
     bend = end.head-base.head
     axis = bend-direction*bend.dot(direction)
     if axis.length<1e-6:
-        raise ValueError("请先给肘或膝指定初始弯曲方向")
+        raise ValueError("肘または膝の初期曲げ方向を先に指定すること")
     axis.normalize()
     goal = _control(lower+" IK",rig.matrix_world@end.tail)
     pole = _control(lower+" Pole",rig.matrix_world@(end.head+axis*(distance or base.length+end.length)))
@@ -58,7 +58,7 @@ def switch(rig, lower, ik, *, frame=None):
         offset = end.head-base.head
         normal = offset-line*line.dot(offset)
         if normal.length<1e-6:
-            raise ValueError("直链无法确定极向")
+            raise ValueError("直線状のボーンチェーンではポール方向を決定できない")
         c.target.matrix_world.translation = rig.matrix_world @ end.tail
         c.pole_target.matrix_world.translation = rig.matrix_world @ (end.head+normal.normalized()*(base.length+end.length))
         c.influence = 1
@@ -88,7 +88,7 @@ def twist(rig, driver, helper, share=.5):
     bone = rig.pose.bones[helper]
     src = rig.pose.bones[driver]
     if not 0<=share<=1 or driver==helper or src in bone.parent_recursive or bone in src.parent_recursive:
-        raise ValueError("辅助骨须独立于驱动链，避免双重旋转")
+        raise ValueError("補助ボーンは二重回転を避けるため駆動チェーンから独立させること")
     bone.rotation_mode = "XYZ"
     d = bone.driver_add("rotation_euler",1).driver
     var = d.variables.new()
@@ -104,10 +104,10 @@ def clip(owner, name, channels, *, start=1, repeat=1., blend="REPLACE", influenc
          interpolation="BEZIER", extrapolation="NOTHING"):
     """channels[(RNA path, component)] = [(frame, value), ...]. Negative component for scalar."""
     if not channels or repeat<=0 or not 0<=influence<=1:
-        raise ValueError("缺少曲线或无效的混合参数")
+        raise ValueError("カーブが不足しているか、ブレンドパラメータが無効")
     ad = owner.animation_data_create()
     if ad.action:
-        raise ValueError("活动 Action 会覆盖 NLA，请先明确安排原动作所属轨道")
+        raise ValueError("アクティブな Action が NLA を上書きするため、元のアクションのトラック配置を先に決めること")
     action = bpy.data.actions.new(name)
     slot = action.slots.new(id_type=owner.id_type,name=owner.name)
     layer = action.layers.new(name)
@@ -118,7 +118,7 @@ def clip(owner, name, channels, *, start=1, repeat=1., blend="REPLACE", influenc
         if index>=0:
             value[index]
         if len(points)<2 or any(b[0]<=a[0] for a,b in zip(points,points[1:])):
-            raise ValueError("每条曲线至少两帧且时间递增")
+            raise ValueError("各カーブには少なくとも2フレームが必要で、時間は昇順であること")
         curve = bag.fcurves.new(path,index=max(index,0))
         for f,v in points:
             key = curve.keyframe_points.insert(f,v,options={"FAST"})
@@ -140,11 +140,11 @@ def clip(owner, name, channels, *, start=1, repeat=1., blend="REPLACE", influenc
 def presenter(rig, *, chest, head, start, period, nod_at, repeat=1, amplitude=1.5, nod=6.):
     """Two non-destructive additive layers, on explicitly chosen Euler X controls."""
     if period<8 or head==chest:
-        raise ValueError("请指定两个独立的控制骨和有效周期")
+        raise ValueError("独立した2つの制御ボーンと有効な周期を指定すること")
     def channel(name):
         bone = rig.pose.bones[name]
         if bone.rotation_mode in ("QUATERNION","AXIS_ANGLE"):
-            raise ValueError("需要欧拉控制骨，请在绑定阶段明确旋转模式")
+            raise ValueError("オイラー角の制御ボーンが必要。リギング段階で回転モードを明示すること")
         return bone.path_from_id("rotation_euler"),0
     body,neck = channel(chest),channel(head)
     a = radians(amplitude)
@@ -157,7 +157,7 @@ def presenter(rig, *, chest, head, start, period, nod_at, repeat=1, amplitude=1.
 def bake_fk(rig, names, first, last):
     """Return local visual transforms for clip() on a matching, unconstrained export rig."""
     if first>=last:
-        raise ValueError("需要多帧动作")
+        raise ValueError("複数フレームのモーションが必要")
     channels,prev = {},{}
     for frame in range(first,last+1):
         bpy.context.scene.frame_set(frame)

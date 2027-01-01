@@ -1,23 +1,23 @@
-# 可用模型与下载地址
+# 利用可能なモデルとダウンロード先
 
-四份源素材可以生成五个 Blender 工程。Sick 完整角色和独立头部共用一份下载。BOOTH 页面选择「無料ダウンロード」，如提示登录请使用自己的账号。GitHub 链接可直接下载对应文件。
+4つのソース素材から5つの Blender プロジェクトを生成できる。Sick のフルキャラクターと独立頭部は同じダウンロードを共有する。BOOTH ページでは「無料ダウンロード」を選択し、ログインを求められた場合は自身のアカウントを使う。GitHub リンクは対象ファイルを直接ダウンロードできる。
 
-| 来源 | 下载 | 生成的本机工程 | 适用情况 |
+| 配布元 | ダウンロード | 生成されるローカルプロジェクト | 適用用途 |
 |---|---|---|---|
-| Siroino Works · SiroinoSotai 1.0 | [SiroinoSotai_1.0.zip](https://booth.pm/ja/items/8268676) | `siroino.blend` | 日系 PC 身体，不含头，8,421 顶点、16,704 三角面、60 骨。未迁移 Unity 手臂扭转约束 |
-| MITUBASINA · Sick v1.1 | [Sick_v1.1.zip](https://booth.pm/ja/items/8664885) | `sick.blend` 和 `sick-head.blend` | 原配身体、头发、上衣、裙、袜子及服装骨骼。独立头部有 433 个产生位移的形态键，含调整键 |
-| pixiv · VRoid β Victoria Rubin | [Victoria_Rubin.vrm](https://raw.githubusercontent.com/madjin/vrm-samples/master/vroid/beta/Victoria_Rubin.vrm) | `victoria-head.blend` | 较圆的脸、五元音、左右眨眼。保留独立发型和原骨架，40 个键有位移 |
-| Imprint · Iris | [imprint-iris.glb](https://raw.githubusercontent.com/alexandruleca/istaryo/main/imprint/ui/public/models/imprint-iris.glb) | `iris-head.blend` | 轻量说话预览，只有 jawOpen 和 blink。左右眼同时闭合，无骨架 |
+| Siroino Works · SiroinoSotai 1.0 | [SiroinoSotai_1.0.zip](https://booth.pm/ja/items/8268676) | `siroino.blend` | 日本系アニメ調 PC 向けボディ（頭部なし）。8,421 頂点、16,704 三角面、60 ボーン。Unity 腕ひねりコンストレイント未移行 |
+| MITUBASINA · Sick v1.1 | [Sick_v1.1.zip](https://booth.pm/ja/items/8664885) | `sick.blend` / `sick-head.blend` | 純正ボディ・髪・トップス・スカート・靴下および衣装ボーン付き。独立頭部には変位を持つシェイプキーが 433 個（調整用キー含む） |
+| pixiv · VRoid β Victoria Rubin | [Victoria_Rubin.vrm](https://raw.githubusercontent.com/madjin/vrm-samples/master/vroid/beta/Victoria_Rubin.vrm) | `victoria-head.blend` | やや丸顔、5母音、左右まばたき。独立した髪型と元アーマチュアを保持、変位ありキー 40 個 |
+| Imprint · Iris | [imprint-iris.glb](https://raw.githubusercontent.com/alexandruleca/istaryo/main/imprint/ui/public/models/imprint-iris.glb) | `iris-head.blend` | 軽量な発話プレビュー用。jawOpen と blink のみ。左右同時まばたき、アーマチュアなし |
 
-[来源与导入清单](bases.json)记录选用版本的来源页、许可、文件校验值和部件映射。Git 只保留说明、清单和工具。模型、贴图、本地索引和预览放在 `assets/bases/`，已由 `.gitignore` 排除。没有本机库时可以按下文复建，或按原画直接建模。
+[ソース・インポート一覧](bases.json)に採用版の配布元ページ・ライセンス・ファイルハッシュ・パーツマッピングを記録している。Git には説明・一覧・ツールのみを保持する。モデル・テクスチャ・ローカル索引・プレビューは `assets/bases/` に配置され、`.gitignore` 対象となっている。ローカルライブラリがない場合は下記手順で再構築するか、原画から直接モデリングする。
 
-## 本机选用
+## ローカルでの選定
 
-若本地已生成预览，可从 `assets/bases/` 查看 `assembly.png`（身体与原配服装）和 `heads.png`（头模）。首次使用请先按[复建步骤](#新增和复建)准备所需素材。`bases` 是本机底模库的保留名。只从 `assets/bases/library.json` 选母版，改动写到独立项目。SiroinoSotai 恢复标准体型时清零调整键。Sick 使用贴图平色，需按目标光照处理阴影和透明，换姿势后再查穿插。其原 FBX 的 Body 实为脸，导入时改名 Face。Hair_Bace 补后脑，换发时检查侧面和仰视。
+ローカルでプレビュー生成済みなら、`assets/bases/` の `assembly.png`（ボディと純正衣装）および `heads.png`（頭部モデル）を確認できる。初回利用時は先に[再構築手順](#追加と再構築)で必要素材を準備する。`bases` はローカル素体ライブラリの予約名である。マスター版は `assets/bases/library.json` からのみ選び、変更は独立プロジェクトへ書き出す。SiroinoSotai を標準体型へ戻すときは調整用シェイプキーをゼロにする。Sick はフラットカラーテクスチャのため、対象ライティングに合わせて陰影と透過を設定し、ポーズ変更後に貫通を再確認する。元 FBX の Body は実際には顔であり、インポート時に Face へ改名される。Hair_Bace は後頭部を補うため、髪型変更時は側面と煽り視点を確認する。
 
-独立头部保留所需的原骨架，可能带有未使用的身体骨骼。需要原配头身时直接从 sick 开始。换头先对齐颈口、头骨、静置朝向和尺度，再核对蒙皮、接缝和发帽。不同头模不共享形态键编号。
+独立頭部には必要な元アーマチュアが残り、未使用の身体ボーンが含まれる場合がある。純正の頭身セットが必要なときは直接 sick から始める。頭部差し替え時は首の切り口・頭ボーン・静止向き・スケールを先に揃え、次にスキニング・継ぎ目・髪ベース（ヘアキャップ）を確認する。異なる頭部モデル間でシェイプキー番号は共有されない。
 
-下面在 Skill 目录执行。使用独立项目名，输出名有冲突就改成新版本。除注明会创建的文件外，命令只返回 JSON。各项输入用 `capabilities` 查询。
+以下のコマンドは Skill ディレクトリで実行する。プロジェクト名は独立させ、出力名が衝突する場合は新バージョン名にする。ファイル作成を明記したもの以外は JSON のみを返す。各入力仕様は `capabilities` で確認する。
 
 ```powershell
 $p = (Get-Command python -CommandType Application -ErrorAction Stop).Source
@@ -29,13 +29,13 @@ $r = (Resolve-Path references/recipes).Path
 & $p -X utf8 -B $run base-inspect my-character --source "$lib\sick.blend"
 ```
 
-[目标样例](recipes/target.json) 的比例只用于演示。可用 `pixels` 替代 `ratios`，填正面裸头含耳的宽 width、下巴到头顶的高 height、双眼中心距 eyes，等比例侧面可加深度 depth。测不准的眼距或深度可以省略。模型端用 Face 世界坐标外框，眼距优先用眼骨中心。发际线、后脑缺口、耳朵大小都会影响数值。按所给比例平均相对误差升序排列，同分沿用清单顺序。输入来自原画测量，工具不自动识别图片。
+[目標サンプル](recipes/target.json)の比率はデモ用である。`ratios` の代わりに `pixels` を使える。正面裸頭（髪なし頭部）の耳込み幅 `width`、顎先から頭頂までの高さ `height`、両目中心距離 `eyes` を入力し、等比側面図があれば奥行き `depth` も追加する。正確に測れない目幅や奥行きは省略できる。モデル側は Face のワールド座標バウンディングボックスを使い、目幅は目ボーン中心を優先する。生え際・後頭部欠損・耳の大きさも数値へ影響する。指定比率の平均相対誤差の昇順で順位付けし、同点時は一覧順を維持する。入力は原画計測値であり、ツールが画像を自動認識するわけではない。
 
-`role` 可选 head、body、assembly。用 `requires` 指定 rig、uv、blink、vowels 等能力。索引检查绑定的每个形态键确有位移，无法证明动作质量。缺少测量、功能或文件摘要改变的候选列入 excluded。选出候选后，先将正侧面和斜面同原画对照。
+`role` には head・body・assembly を指定できる。`requires` で rig・uv・blink・vowels などの機能要件を指定する。索引は紐付けた各シェイプキーに実際の変位があるかを確認するが、動きの品質までは保証しない。計測値不足・機能不足・ファイルハッシュ不一致の候補は excluded に入る。候補を選んだら、まず正面・側面・斜めを原画と照合する。
 
-## 修形与衣物
+## 形状調整と衣装
 
-下列示例相互独立。只执行和当前需求有关的分支。编辑使用已保存的输入，在项目目录另存并重开复核。加 `--expect` 锁定源 SHA-256。用 `--protect` 声明不能改变的对象，保护失败时不要交付临时候选。
+以下の例は互いに独立している。現在の要件に該当する分岐だけを実行する。編集は保存済み入力を用い、プロジェクトディレクトリに別名保存してから再オープンして確認する。`--expect` で参照元 SHA-256 を固定できる。`--protect` で変更禁止オブジェクトを宣言し、保護失敗した一時候補は納品しない。
 
 ```powershell
 & $p -X utf8 -B $run face-fit my-character --blend "$lib\sick-head.blend" --version face1 --recipe "$r\sick-face.json"
@@ -46,34 +46,34 @@ $r = (Resolve-Path references/recipes).Path
 & $p -X utf8 -B $run deform-check my-character --from-version socks1 --baseline "$lib\sick.blend" --recipe "$r\socks-test.json"
 ```
 
-- [脸型参数](recipes/sick-face.json) 的 eye、mouth、nose 是正 X 一侧眼睛、嘴和鼻尖的世界坐标，面朝负 Y，Z 向上。换模型要重新量。face_width、jaw_width、chin_length、eye_distance、eye_width、eye_height、mouth_width 以 1 为原值。eye_tilt 是眼角斜率变化，eye_level、mouth_level、nose_depth 为相对头高的位移。对原始网格、每个形态键、also 中的部件和眼骨施加相同的空间变形。完整发型要另外检查穿插。
-- 原配衣服优先用[同名键](recipes/body-keys.json)，follow_keys 只同步存在的键。需要改比例时用[身体样例](recipes/siroino-fit.json)。height 表示脚底到所选身体和可选 head 网格最高点的跨度，世界单位。肩宽、胯宽和腿长为局部变形系数，只在 Hips、Neck 静置骨架上使用。比例变化可能影响原服装兼容性。
-- [分开适配](recipes/body-sick.json) 时 exclude 里的衣物保持原始位置。`garment-fit` 把变形前后同拓扑身体的表面位移传给衣物，自动保护当前工程的 `--body` 对象。其余不可改的部件用 `--protect` 指定。按[换装检查](garments.md#换装时保护素体)核对卸装效果。max-gap 限制初始距离。只有明确需要重建蒙皮时才用 --weights，它会替换已有骨骼权重。裙摆和袖口有独立骨骼时优先保留原权重。紧邻两条腿、手指、松垂衣物时必须看实际匹配。
-- `shape-transfer my-character --from-version face1 --version face2 --object Face --donor "$lib\sick-head.blend" --keys mouthSmileLeft mouthSmileRight --replace` 将供体相对键的世界空间位移叠到目标基准。只适用于尺度、朝向和顶点对应关系一致的版本。已有键默认拒绝覆盖，确需重置才用 --replace。脸型调整已经同步了原有表情，无需再自动覆盖。
-- [关节](recipes/joints.json)、[Victoria](recipes/victoria-test.json)、[Iris](recipes/iris-test.json) 分别有测试参数。关节角度按骨骼局部 XYZ 轴给出，单位为度。表情拼图各列按 tests 顺序排列。测量在后台临时会话完成，不保存姿势。
+- [輪郭パラメータ](recipes/sick-face.json)の eye・mouth・nose は、-Y 向き・Z 上向きでの +X 側の目・口・鼻先のワールド座標である。モデル変更時は再計測する。face_width・jaw_width・chin_length・eye_distance・eye_width・eye_height・mouth_width は 1 が元値となる。eye_tilt は目頭・目尻の傾き変化、eye_level・mouth_level・nose_depth は頭高に対する相対変位である。元メッシュ・全シェイプキー・also 指定パーツ・目ボーンへ同一の空間変形を適用する。フル髪型は別途貫通を確認する。
+- 純正衣装は[同名キー](recipes/body-keys.json)を優先利用する。follow_keys は存在するキーのみ同期する。比率変更時は[体型サンプル](recipes/siroino-fit.json)を使う。height は足裏から選択ボディおよび任意の head メッシュ最高点までのスパン（ワールド単位）である。肩幅・腰幅・脚長は局所変形係数であり、Hips・Neck の静止アーマチュア上でのみ使用する。比率変更は純正衣装の互換性に影響し得る。
+- [個別フィット](recipes/body-sick.json)では exclude 指定の衣装が元位置を保つ。`garment-fit` は変形前後で同一トポロジのボディ表面変位を衣装へ転写し、現行プロジェクトの `--body` オブジェクトを自動保護する。その他の変更禁止パーツは `--protect` で指定する。[着せ替えチェック](garments.md#着せ替え時に素体を保護する)に従って脱衣状態も確認する。max-gap は初期距離上限を制限する。`--weights` は既存ボーンウェイトを置換するため、スキニング再構築が明確に必要な場合のみ使う。スカート裾や袖口に独立ボーンがある場合は元ウェイトを優先保持する。両脚間・指・ゆったり垂れる衣装の近傍では実フィットを必ず目視確認する。
+- `shape-transfer my-character --from-version face1 --version face2 --object Face --donor "$lib\sick-head.blend" --keys mouthSmileLeft mouthSmileRight --replace` は、ドナー側相対キーのワールド空間変位をターゲット基準へ加算する。スケール・向き・頂点対応が一致する版同士にのみ適用可能である。既存キーの上書きはデフォルトで拒否され、リセットが必要な場合のみ `--replace` を使う。輪郭調整は既存表情をすでに同期しているため、自動上書きし直す必要はない。
+- [関節](recipes/joints.json)、[Victoria](recipes/victoria-test.json)、[Iris](recipes/iris-test.json)それぞれにテストパラメータがある。関節角はボーンローカル XYZ 軸で単位は度。表情比較シートの各列は tests 順に並ぶ。計測はバックグラウンドの一時セッションで行い、ポーズは保存しない。
 
-`deform-check` 的 passed 要求每项都有实际位移且受影响边的第 99 百分位拉伸倍率不超过 max_p99，默认值 3 只是筛查线。--baseline 另算 regression_free。逐边检查当前超过筛查线且比基准再增逾 10% 的边、新塌缩至原长 1% 以下的边，以及峰值位移是否减少一半以上。二次元表情常将备用眼口部件收在头内，原始 Sick 的眨眼、张嘴也会触发绝对拉伸提示。两项结果都要保留，再核对合眼线、嘴角、视线和穿插。命令执行成功仍要读 JSON 中的测量结果。
+`deform-check` の passed は、全項目に実変位があり、かつ影響エッジの 99 パーセンタイル伸縮倍率が max_p99（デフォルト 3 は一次スクリーニング基準）を超えないことを要求する。`--baseline` は別途 regression_free を算出する。エッジごとに、基準線超えかつベースライン比 10% 超の悪化、元長 1% 未満への新規潰れ、ピーク変位の半減超をチェックする。アニメ調表情では予備の目・口パーツを頭内に収納することが多く、元の Sick でもまばたきや開口で絶対伸縮アラートが出る。両結果とも保持したうえで、閉じ目線・口角・視線・貫通を目視確認する。コマンド成功後も必ず JSON の計測値を読む。
 
-## 新增和复建
+## 追加と再構築
 
-`base-inspect` 支持 .blend、.fbx、.glb、.gltf、VRM 0.x。检查 inventory 中的拓扑摘要、UV、骨骼、未加权点、权重和偏差、空形态键及缺图。FBX 不载入动画，VRM 0.x 借助 glTF 导入并恢复键名，未还原 Unity、VRM 的全部着色与物理。未确认许可时只在授权范围内查看。
+`base-inspect` は .blend・.fbx・.glb・.gltf・VRM 0.x に対応する。inventory 内のトポロジ要約、UV、ボーン、未ウェイト頂点、ウェイト和の偏差、空シェイプキー、欠損テクスチャを確認する。FBX はアニメーションを読み込まない。VRM 0.x は glTF 経由で読み込みシェイプキー名を復元するが、Unity や VRM の全シェーダー・物理設定までは復元しない。ライセンス未確認の場合は許可範囲内でのみ閲覧する。
 
-`base-import my-character --source <绝对路径> --profile <映射文件> --version source1` 使用[清单](bases.json)中单个 profile 对象作为映射文件。only 为原对象名，rename 在筛选之后应用，colors 将指定材质改为贴图平色，images 用于重连原节点的图像。路径相对于输入模型。形态、映射与输入指纹写进 .blend 的历史和来源文本。外部图片仍引用本机源目录，迁移时按需重连。
+`base-import my-character --source <絶対パス> --profile <マッピングファイル> --version source1` は、[一覧](bases.json)内の単一 profile オブジェクトをマッピングファイルとして使用する。only は元オブジェクト名指定、rename は絞り込み後に適用、colors は指定マテリアルをフラットカラーテクスチャへ変更、images は元ノードの画像再接続に使う。パスは入力モデル基準の相対パスである。シェイプ・マッピング・入力ハッシュは .blend の履歴と出典テキストへ記録される。外部画像はローカルのソースディレクトリを参照したままなので、移行時は必要に応じて再接続する。
 
-### 在新机器上复建
+### 新規マシンでの再構築
 
-已有 `assets/bases/library.json` 时直接选用。首次复建时，在 Skill 下创建 `assets/bases/sources/`，把上表四份下载整理成下列相对路径。只需要列出的文件。保留 `sources/`，工程通过相对路径加载外部贴图。
+`assets/bases/library.json` がすでにある場合はそのまま選定する。初回再構築時は Skill 配下に `assets/bases/sources/` を作成し、上表の4つのダウンロードを下表の相対パス構成へ配置する。列挙したファイルだけで足りる。プロジェクトが相対パスで外部テクスチャを読むため、`sources/` は削除せず保持する。
 
-| 放置位置 | 从下载中取出的文件 |
+| 配置先 | ダウンロードから取り出すファイル |
 |---|---|
-| `siroino/` | `SiroinoSotai.blend` 和 TEX 下的 `SiroinoSotaiNormal_PC_2k.png`、`SiroinoSotaiNormal_Mobile_2k.png`，三个文件放在一起 |
-| `sick/` | FBX 下的 `Sick.fbx`，Texture 下的 `Body_Color.png`、`Face_Color.png`、`Hair_Color.png`、`Cloth_Base_color.png`、`Socks_Base_color.png`，以及下文的 `Cloth.fbx` |
-| `Victoria_Rubin.vrm` | 保持文件名 |
-| `iris.glb` | 将 `imprint-iris.glb` 改名为 `iris.glb` |
+| `siroino/` | `SiroinoSotai.blend` と TEX 配下の `SiroinoSotaiNormal_PC_2k.png`、`SiroinoSotaiNormal_Mobile_2k.png`（3ファイルを同一階層に配置） |
+| `sick/` | FBX 配下の `Sick.fbx`、Texture 配下の `Body_Color.png`、`Face_Color.png`、`Hair_Color.png`、`Cloth_Base_color.png`、`Socks_Base_color.png`、および下記の `Cloth.fbx` |
+| `Victoria_Rubin.vrm` | ファイル名そのまま |
+| `iris.glb` | `imprint-iris.glb` を `iris.glb` に改名 |
 
-Sick v1.1 的服装位于 `Sick_Package.unitypackage`。按 gzip 压缩的 tar 读取，找到 `pathname` 内容为 `Assets/Sick/中身/FBX/Cloth.fbx` 的目录，将同目录的 `asset` 保存为 `sick/Cloth.fbx`。无需启动 Unity。
+Sick v1.1 の衣装は `Sick_Package.unitypackage` 内にある。gzip 圧縮 tar として読み取り、`pathname` の内容が `Assets/Sick/中身/FBX/Cloth.fbx` であるディレクトリを見つけ、同ディレクトリの `asset` を `sick/Cloth.fbx` として保存する。Unity の起動は不要である。
 
-在 Skill 根目录运行以下命令，生成五个工程和本地索引。预览图不参与建库。
+Skill ルートディレクトリで以下を実行し、5つのプロジェクトとローカル索引を生成する。プレビュー画像はライブラリ構築には関与しない。
 
 ```powershell
 $p = (Get-Command python -CommandType Application -ErrorAction Stop).Source
@@ -83,6 +83,6 @@ $list = (Resolve-Path references/bases.json).Path
 & $p -X utf8 -B $run base-index bases --catalog $list --prepare-from $src
 ```
 
-`base-index` 不带 `--prepare-from` 时只为已有版本建索引。索引和工程都不覆盖，新增版本时换用新的 `--index` 文件，选取时在 `base-select` 指定同一文件。下载文件与清单中的校验值不符时，先核对版本。
+`base-index` に `--prepare-from` を渡さない場合は、既存バージョンに対して索引のみ作成する。索引・プロジェクトはいずれも上書きされない。バージョン追加時は新しい `--index` ファイルを使い、選定時の `base-select` でも同じファイルを指定する。ダウンロードファイルが一覧のハッシュ値と一致しない場合は、まずバージョンを確認する。
 
-SiroinoSotai 与 Sick 的模型按各自发布页的 CC0 使用。VRoid 限已核实的 β 样例。Iris 改编部分为 Apache-2.0，分发时保留所需许可及变更说明。第三方 SDK、标识及着色器另查授权。
+SiroinoSotai と Sick のモデルは各配布ページの CC0 に従って利用する。VRoid は確認済みの β サンプルに限る。Iris の改変部分は Apache-2.0 のため、再配布時は必要なライセンスと変更表記を残す。サードパーティ SDK・ロゴ・シェーダーの権利は別途確認する。

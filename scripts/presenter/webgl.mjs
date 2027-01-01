@@ -18,7 +18,7 @@ let done, timer
 const result = new Promise(resolve => {done = resolve})
 function reset() {
     clearTimeout(timer)
-    timer = setTimeout(() => done({error: 'WebGL 出镜引擎超过 120 秒未返回进度'}), 120000)
+    timer = setTimeout(() => done({error: 'WebGL 出演エンジンが 120 秒以上無応答'}), 120000)
 }
 const server = await studio(0, async (req, res, path) => {
     if (path === '/worker.mjs' || (fit && path === '/'+fit)) {
@@ -38,7 +38,7 @@ const server = await studio(0, async (req, res, path) => {
     if (path.startsWith('/api/')) {res.writeHead(404); res.end(); return true}
     if (req.method !== 'POST') return false
     try {
-        if (req.headers.origin !== 'http://' + req.headers.host) throw Error('仅接受本机渲染数据')
+        if (req.headers.origin !== 'http://' + req.headers.host) throw Error('ローカルのレンダリングデータのみ受付可能')
         const buffers = []
         for await (const data of req) buffers.push(data)
         const body = Buffer.concat(buffers)
@@ -46,12 +46,12 @@ const server = await studio(0, async (req, res, path) => {
         if (match) {
             const idx = Number(match[1])
             if (!pending.has(idx) || body.length < 32 || body.toString('ascii', 1, 4) !== 'PNG')
-                throw Error('无法接收出镜帧 ' + idx)
+                throw Error('出演フレームを受信できない: ' + idx)
             writeFileSync(join(dirname(manifest), String(idx).padStart(6, '0') + '.png'),body,{flag:'wx'})
             pending.delete(idx)
             reset()
         } else if (path === '/worker/done') {
-            if (pending.size) throw Error('引擎返回时尚有缺帧')
+            if (pending.size) throw Error('エンジン完了時点で欠損フレームあり')
             done(JSON.parse(body.toString()))
         } else done({error:body.toString().slice(-1600)})
         res.end('ok')
@@ -72,7 +72,7 @@ try {
     ], {windowsHide:true,stdio:['ignore','ignore','pipe']})
     child.stderr.on('data', b => {log = (log+b).slice(-1400)})
     child.on('error', e => done({error:e.message}))
-    child.on('exit', code => done({error:'出镜渲染器提前退出 ' + code}))
+    child.on('exit', code => done({error:'出演レンダラーが早期終了: ' + code}))
     const stats = await result
     if (stats.error) throw Error(stats.error + '\n' + log)
     stats.wall = (performance.now()-start)/1000

@@ -24,12 +24,12 @@ def context_objects(ctx,scene,mounts):
             # on exit. Keep the JSON document a list of names.
             names=list(name) if isinstance(name,list) else [name]
             if not set(names)<=set(catalog.collections):
-                raise ValueError(f"参考集合缺失 {set(names)-set(catalog.collections)}")
+                raise ValueError(f"参照コレクションが不足している: {set(names)-set(catalog.collections)}")
             data.collections=names
         else:
             names=[ctx["object"],*ctx.get("eyes",[])]
             if not set(names)<=set(catalog.objects):
-                raise ValueError(f"参考对象缺失 {names}")
+                raise ValueError(f"参照オブジェクトが不足している: {names}")
             data.objects=names
     if name:
         for col in data.collections:
@@ -37,7 +37,7 @@ def context_objects(ctx,scene,mounts):
                 scene.collection.children.link(col)
                 continue
             if ctx["object"] in col.all_objects:
-                raise ValueError("配饰需为独立集合，不能移动头模")
+                raise ValueError("アクセサリは独立したコレクションにすること。頭部モデルは移動できない")
             pin=bpy.data.objects.new("Hair · "+col.name,None)
             pin.instance_type="COLLECTION"
             pin.instance_collection=col
@@ -61,7 +61,7 @@ def fit_mounts(scene,model):
         samples=[world(obj,get(obj.data.vertices,"co")) for obj in col.all_objects
                  if obj.type=="MESH" and not obj.hide_render and len(obj.data.vertices)]
         if not samples:
-            raise ValueError(f"{key} 配饰无可见网格")
+            raise ValueError(f"アクセサリ {key} に可視メッシュがない")
         from mathutils import Matrix
         center=Vector(np.concatenate(samples).mean(0)/units())
         transform=(Matrix.Translation(center) @ Matrix.Rotation(math.radians(opt.get("tilt_deg",0)),4,"X")
@@ -79,7 +79,7 @@ def fit_mounts(scene,model):
             faces.extend(tuple(base+i for i in row) for row in f)
             vertices.extend(v.tolist())
         if not vertices:
-            raise ValueError(f"{key} 未覆盖发型")
+            raise ValueError(f"{key} が髪型を覆っていない")
         tree=BVHTree.FromPolygons(vertices,faces)
         start=min(q[1] for q in vertices)-1.
         depths=[]
@@ -94,7 +94,7 @@ def fit_mounts(scene,model):
                 hits+=len(shifts)
                 depths.append(float(np.quantile(shifts,.04)))
         if not depths:
-            raise ValueError(f"{key} 正面投影未命中发束")
+            raise ValueError(f"{key} の正面投影が髪束にヒットしない")
         # Account for small pendants even when the main clip is much denser.
         shift=min(depths)-opt.get("gap_mm",.4)
         transform.translation.y+=shift/units()
@@ -249,7 +249,7 @@ def render(scene,job):
         scene.render.filepath=str(f)
         bpy.ops.render.render(scene=scene.name,write_still=True)
         if not f.is_file():
-            raise RuntimeError(f"未生成 {f}")
+            raise RuntimeError(f"出力ファイルが生成されなかった: {f}")
     return dict(previews=list(map(str,files)),views=views)
 
 
@@ -299,7 +299,7 @@ def fit_head(model,job):
         trial = Design(merge(model.spec,{"locks":change}))
         distance = max(float(length(obj.points-model.locks[k].points).max()) for k,obj in trial.locks.items())
         if distance>cap+1e-6:
-            return dict(ok=False,reason="调整会超过指定最大位移",before=initial,remaining=hits,required_mm=distance)
+            return dict(ok=False,reason="調整が指定最大移動量を超える",before=initial,remaining=hits,required_mm=distance)
         hits = contacts(trial)
     return dict(ok=not hits,before=initial,remaining=hits,max_move_mm=distance,updates=change)
 
@@ -365,7 +365,7 @@ def audit(scene,model,items):
                 tail_pair_count=len(late),tail_pairs=late,tail_start=.70,
                 component_count=len(components),outside_main=components[1:],
                 coincident_or_crossing=intersections,degenerate_triangles=bad,
-                scope="生成的实体或发片三角面。重叠包含有意交叠，不检测细丝、完全包围或动画。")
+                scope="生成されたソリッドまたは髪板の三角面。重なりには意図的な交差を含み、細毛・完全包含・アニメーションは検査対象外。")
 
 
 def deliver(job):
@@ -386,7 +386,7 @@ def deliver(job):
         obj=target(binding["object"],(binding["kind"],))
         scenes = [s for s in bpy.data.scenes if obj.name in s.objects]
         if not scenes:
-            raise ValueError("绑定对象不在任何场景中")
+            raise ValueError("バインド対象オブジェクトがどのシーンにも存在しない")
         head = spec.get("context",{}).get("object")
         scene=next((s for s in scenes if head and head in s.objects),scenes[0])
         bpy.context.window.scene=scene
@@ -451,6 +451,6 @@ def deliver(job):
         bpy.context.preferences.filepaths.save_version=0
         status=bpy.ops.wm.save_as_mainfile(filepath=str(dst),compress=True,relative_remap=True,copy=True)
         if "FINISHED" not in status or not dst.is_file():
-            raise RuntimeError("Blender 未能另存文件")
+            raise RuntimeError("Blender の別名保存に失敗した")
         info.update(blend=str(dst),bytes=dst.stat().st_size)
     return info

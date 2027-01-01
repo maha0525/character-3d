@@ -27,7 +27,7 @@
           "mouthSmileRight"
         ]
       },
-      "notes": "保留 Hair_Bace 后脑。优先配同版身体。眨眼和口型有源网格拉伸提示。",
+      "notes": "Hair_Bace の後頭部を保持。同版の身体と組み合わせるのを推奨。瞬き・口型に元メッシュの引き伸ばし注意あり。",
       "pair": "sick",
       "source": "sick/Sick.fbx",
       "profile": {
@@ -75,7 +75,7 @@
           "MTH_Fun"
         ]
       },
-      "notes": "VRoid β 轻量表情，发型单独保留。",
+      "notes": "VRoid β 軽量表情。髪型は個別に保持。",
       "pair": null,
       "source": "Victoria_Rubin.vrm",
       "profile": {
@@ -104,7 +104,7 @@
           "jawOpen"
         ]
       },
-      "notes": "无骨架，左右眼需联动。修改部分按 Apache-2.0 保留许可。",
+      "notes": "リグなし、左右の目は連動設定が必要。改変部分は Apache-2.0 に従いライセンス表記を保持。",
       "pair": null,
       "source": "iris.glb",
       "profile": {
@@ -139,7 +139,7 @@
           "Spine_Slim"
         ]
       },
-      "notes": "PC 版，60 骨，未带 VRC 扭转约束。",
+      "notes": "PC 版、60 ボーン、VRC ツイスト制約なし。",
       "pair": null,
       "source": "siroino/SiroinoSotai.blend",
       "profile": {
@@ -169,7 +169,7 @@
           "Spine_Slim"
         ]
       },
-      "notes": "配套服装、头发和身体。顶点序与标准 PC 版相同。",
+      "notes": "対応する衣装・髪・身体のセット。頂点順序は標準 PC 版と同一。",
       "pair": null,
       "source": "sick/Sick.fbx",
       "profile": {

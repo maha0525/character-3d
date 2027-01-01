@@ -16,27 +16,27 @@ def closed_loop(bm, selected, seed):
     """Follow the opposite edge at each regular vertex, including both seed ends."""
     a, b = seed
     if not (0 <= a < len(bm.verts) and 0 <= b < len(bm.verts)) or a == b:
-        raise ValueError(f"无效的循环边起点 {seed}")
+        raise ValueError(f"無効なエッジループ起点: {seed}")
     edge = bm.edges.get((bm.verts[a], bm.verts[b]))
     if edge is None:
-        raise ValueError(f"{seed} 不是编辑网格中的边")
+        raise ValueError(f"{seed} は編集メッシュ上のエッジではない")
     v = bm.verts[b]
     path = set()
     while True:
         if (not v.is_manifold or len(v.link_edges) != 4 or len(v.link_faces) != 4 or
                 any(len(f.verts) != 4 or not selected[f.index] for f in v.link_faces)):
-            raise ValueError(f"{seed} 在顶点 {v.index} 遇到极点、非四边面或选区边界，无法确认闭环")
+            raise ValueError(f"{seed} は頂点 {v.index} でポール・非四角形面・選択境界に当たり閉ループを確認できない")
         path.add(edge.index)
         # Of the four incident edges only the opposite one shares no face with the incoming edge.
         opposite = [e for e in v.link_edges if all(e not in f.edges for f in edge.link_faces)]
         if len(opposite) != 1:
-            raise ValueError(f"顶点 {v.index} 处的走向不唯一")
+            raise ValueError(f"頂点 {v.index} での進行方向が一意でない")
         edge = opposite[0]
         v = edge.other_vert(v)
         if edge.index in path:
             if v.index == b and edge.other_vert(v).index == a:
                 return path
-            raise ValueError(f"{seed} 未沿原方向回到起点")
+            raise ValueError(f"{seed} が元の向きで起点に戻らなかった")
 
 
 def trace(mesh, selected, seeds):
@@ -50,7 +50,7 @@ def trace(mesh, selected, seeds):
             for seed in seeds:
                 path = closed_loop(bm, selected, seed)
                 if marked[list(path)].all():
-                    raise ValueError(f"{seed} 重复指定了同一圈循环边")
+                    raise ValueError(f"{seed} は同一のエッジループを重複指定している")
                 marked[list(path)] = True
                 loops.append(dict(seed=seed, edges=len(path)))
         finally:
@@ -63,7 +63,7 @@ class Topology:
         meshes = [o for o in bpy.context.view_layer.objects
                   if o.type == "MESH" and not o.hide_render and o.visible_get()]
         if len(meshes) != 1:
-            raise ValueError(f"请用 --only 选一个可见网格，当前选中了 {len(meshes)} 个")
+            raise ValueError(f"--only で可視メッシュを1つ選択すること（現在 {len(meshes)} 個）")
         self.ob = meshes[0]
         mesh = self.ob.data
         self.sizes = array(mesh.polygons, "loop_total", dtype=np.int32)
@@ -72,10 +72,10 @@ class Topology:
         chosen = cfg["mesh_slot"]
         missing = set(chosen) - set(np.unique(slots).tolist())
         if missing:
-            raise ValueError(f"{self.ob.name} 的材质槽 {sorted(missing)} 没有面")
+            raise ValueError(f"{self.ob.name} のマテリアルスロット {sorted(missing)} に面がない")
         self.selected = np.isin(slots, chosen) if chosen else np.ones(len(slots), bool)
         if not self.selected.any():
-            raise ValueError("选中的网格没有面")
+            raise ValueError("選択されたメッシュに面がない")
         self.used = np.unique(self.ids[np.repeat(self.selected, self.sizes)])
         self.marked, loops = trace(mesh, self.selected, cfg["loop_edge"])
         self.report = dict(object=self.ob.name, mesh_slot=chosen, deformed=cfg["deformed"],
@@ -91,7 +91,7 @@ class Topology:
             if (len(mesh.vertices) != len(posed.vertices) or
                     not np.array_equal(self.sizes, array(posed.polygons, "loop_total", dtype=np.int32)) or
                     not np.array_equal(self.ids, array(posed.loops, "vertex_index", dtype=np.int32))):
-                raise ValueError("求值后顶点数或面连接顺序已改变。去掉 --deformed 查看基础布线")
+                raise ValueError("評価後に頂点数または面接続順が変化した。--deformed を外して基礎エッジフローを確認すること")
             mesh = posed
             points = mesh.vertices
         else:
@@ -99,7 +99,7 @@ class Topology:
         matrix = np.asarray(obj.matrix_world)
         xyz = array(points, "co", 3) @ matrix[:3, :3].T + matrix[:3, 3]
         if not np.isfinite(xyz[self.used]).all():
-            raise ValueError("选区含无效坐标")
+            raise ValueError("選択範囲に無効な座標が含まれている")
         return mesh, xyz, np.sign(np.linalg.det(matrix[:3, :3]))
 
     def corners(self):
@@ -112,7 +112,7 @@ class Topology:
         faces = array(tris, "polygon_index", dtype=np.int32)
         keep = self.selected[faces]
         if not keep.any():
-            raise ValueError("选区没有可显示的三角面")
+            raise ValueError("選択範囲に表示可能な三角面がない")
         loops = array(tris, "loops", 3, np.int32)[keep]
         # Only consecutive corners of the source polygon form a real edge.
         # Mark by source loop, since modifiers can reorder the mesh's edge table.
@@ -172,7 +172,7 @@ class Topology:
             rgb = gray*(1-ink) + np.array([.15, .19, .26])*ink
             pixels[row, col, :3] = rgb*(1-accent) + np.array([.0, .52, .56])*accent
         if not visible:
-            raise ValueError("相机没有看到选区正面，请核对面朝向、材质槽和 --box")
+            raise ValueError("カメラに選択範囲の表側が映っていない。面の向き・マテリアルスロット・--box を確認すること")
         image = bpy.data.images.new("Topology", width=w, height=h, alpha=False)
         try:
             image.pixels.foreach_set(pixels.ravel())

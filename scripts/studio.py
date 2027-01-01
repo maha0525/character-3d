@@ -26,17 +26,17 @@ def enable_hairmesh():
     addon = next((m for m in addon_utils.modules()
                   if m.__name__.startswith("bl_ext.") and m.__name__.endswith(".hairmesh")), None)
     if addon is None:
-        raise DependencyError("当前 Blender 找不到 HairMesh 扩展。请按 references/tools.md 安装，或在不需要它时省略 --hairmesh。")
+        raise DependencyError("現在の Blender に HairMesh 拡張が見つからない。references/tools.md に従って導入するか、不要時は --hairmesh を省略すること。")
     name = addon.__name__
     if not addon_utils.check(name)[1] and addon_utils.enable(name, default_set=False) is None:
-        raise DependencyError(f"无法启用 {name}，请检查 HairMesh 与当前 Blender 的版本兼容性。")
+        raise DependencyError(f"{name} を有効化できない。HairMesh と現在の Blender バージョンの互換性を確認すること。")
     return {"module": name, "version": ".".join(map(str, addon.bl_info["version"]))}
 
 
 def bounds(scene):
     points = list(corners())
     if not points:
-        raise ValueError("没有可渲染的角色几何体")
+        raise ValueError("レンダリング可能なキャラクタージオメトリがない")
     low = Vector(tuple(map(min, zip(*points))))
     high = Vector(tuple(map(max, zip(*points))))
     return (low + high) / 2, high - low
@@ -80,7 +80,7 @@ def corners():
         for v in local:
             point = instance.matrix_world @ Vector(v)
             if not all(math.isfinite(c) for c in point):
-                raise ValueError(f"{obj.name} 包含无效坐标")
+                raise ValueError(f"{obj.name} に無効な座標が含まれている")
             yield point
 
 
@@ -93,11 +93,11 @@ def axes(name):
     else:
         m = re.fullmatch(r"yaw([+-]?\d+(?:\.\d+)?)(?:(up|down)(\d+(?:\.\d+)?))?", name)
         if not m:
-            raise ValueError(f"未知机位 {name}，例如 top、high、yaw-65up30")
+            raise ValueError(f"未知のカメラアングル {name}（例: top、high、yaw-65up30）")
         yaw = float(m[1])
         pitch = float(m[3] or 0) * (-1 if m[2] == "down" else 1)
         if abs(yaw) > 180 or abs(pitch) > 90:
-            raise ValueError("水平角限 ±180°，俯仰限 ±90°")
+            raise ValueError("水平角は ±180°、仰俯角は ±90° 以内")
     a, b = math.radians(yaw), math.radians(pitch)
     right = Vector((math.cos(a), math.sin(a), 0))
     back = Vector((math.sin(a)*math.cos(b), -math.cos(a)*math.cos(b), math.sin(b)))
@@ -109,7 +109,7 @@ def preview_objects(scene, cfg):
     for patterns in (cfg["only"], cfg["hide"]):
         for pattern in patterns:
             if not any(fnmatchcase(o.name, pattern) for o in shapes):
-                raise ValueError(f"找不到匹配的几何物体 {pattern}")
+                raise ValueError(f"一致するジオメトリオブジェクトが見つからない: {pattern}")
     for obj in shapes:
         if ((cfg["only"] and not any(fnmatchcase(obj.name, p) for p in cfg["only"]))
                 or any(fnmatchcase(obj.name, p) for p in cfg["hide"])):
@@ -125,14 +125,14 @@ def ortho_box(scene, shots, get_corners=corners):
         scene.frame_set(frame)
         points.extend(get_corners())
     if not points:
-        raise ValueError("没有可见几何体供取景")
+        raise ValueError("フレーミング対象の可視ジオメトリがない")
     center = (Vector(tuple(map(min, zip(*points)))) + Vector(tuple(map(max, zip(*points))))) / 2
     offsets = [v-center for v in points]
     half = 0
     for name in set(name for name, _ in shots if name != "scene"):
         half = max(half, max(abs(v.dot(axis)) for v in offsets for axis in axes(name)[:2]))
     if half <= 0:
-        raise ValueError("几何体的投影大小为零")
+        raise ValueError("ジオメトリの投影サイズがゼロ")
     return [*center, 2.26*half]
 
 
@@ -176,12 +176,12 @@ def preview(scene, folder, cfg):
         name, sep, number = shot.partition(":")
         frame = int(number) if sep else scene.frame_start
         if name == "scene" and not main_camera:
-            raise ValueError("工程没有主相机")
+            raise ValueError("プロジェクトにメインカメラがない")
         if name != "scene":
             axes(name)
         target = folder / f"{stem}-{name}-{frame:04d}.png"
         if cfg["command"] != "probe" and (target.exists() or str(target) in files or target.name == cfg["sheet"]):
-            raise FileExistsError(f"{target} 重名，换 --label 或 --sheet")
+            raise FileExistsError(f"{target} が重複している。--label または --sheet を変更すること")
         shots.append((name, frame))
         files.append(str(target))
     preview_objects(scene, cfg)
@@ -267,18 +267,18 @@ def stream(scene, folder, cfg):
         for frame in range(cfg["start"], cfg["end"]+1):
             scene.frame_set(frame)
             if "FINISHED" not in bpy.ops.render.render(write_still=True):
-                raise RuntimeError(f"渲染失败 {frame}")
+                raise RuntimeError(f"レンダリング失敗: フレーム {frame}")
             with open(still, "rb") as f:
                 shutil.copyfileobj(f, enc.stdin)
     if enc.returncode or not movie.is_file():
-        raise RuntimeError("FFmpeg 编码失败")
+        raise RuntimeError("FFmpeg エンコードに失敗")
     return {"movie": str(movie), "fps": fps, "frames": cfg["end"]-cfg["start"]+1,
             "scratch": still}
 
 
 def animate(scene, folder, cfg):
     if not scene.camera:
-        raise ValueError("请在建模脚本中指定主相机")
+        raise ValueError("モデリングスクリプトでメインカメラを指定すること")
     output = folder / (cfg["version"] + "-frames")
     render = scene.render
     scene.frame_start, scene.frame_end = cfg["start"], cfg["end"]
@@ -293,7 +293,7 @@ def animate(scene, folder, cfg):
     output.mkdir(exist_ok=False)
     render.filepath = str(output / "frame-######")
     if "FINISHED" not in bpy.ops.render.render(animation=True):
-        raise RuntimeError("动画渲染未完成")
+        raise RuntimeError("アニメーションレンダリングが完了しなかった")
     return {"pattern": str(output / "frame-%06d.png"), "fps": render.fps / render.fps_base}
 
 
@@ -308,7 +308,7 @@ def main(cfg):
         return load_asset(folder, cfg)
     if op == "build":
         if project.exists():
-            raise FileExistsError(f"{project} 已存在，请用 --version 命名新版本")
+            raise FileExistsError(f"{project} は既に存在する。--version で新バージョン名を指定すること")
         bpy.ops.wm.read_factory_settings(use_empty=True)
     if cfg.get("hairmesh"):
         cfg["hairmesh_info"] = enable_hairmesh()
@@ -325,12 +325,12 @@ def main(cfg):
         from character_versions import record
         record(folder, script, cfg)
         if "FINISHED" not in bpy.ops.wm.save_as_mainfile(filepath=str(project), compress=True):
-            raise RuntimeError("保存失败")
+            raise RuntimeError("保存に失敗")
     elif Path(bpy.data.filepath).resolve() != project:
-        raise RuntimeError("打开的工程与请求的文件不一致")
+        raise RuntimeError("開いたプロジェクトと要求されたファイルが一致しない")
     from character_versions import file_hash
     if op != "build" and file_hash(project) != cfg["source_hash"]:
-        raise FileExistsError("打开期间源工程已经变化")
+        raise FileExistsError("読み込み中に元プロジェクトが変更された")
     scene = bpy.context.scene
     result = {"blend": str(project), "blender": bpy.app.version_string,
               "sha256": cfg.get("source_hash") or file_hash(project),
@@ -353,7 +353,7 @@ def main(cfg):
     elif op == "render-passes":
         from shot_tools import passes, render_exr, channels
         if not scene.camera:
-            raise ValueError("请先设置正式相机")
+            raise ValueError("本番カメラを先に設定すること")
         scene.render.use_compositing = False
         scene.render.use_sequencer = False
         passes(transparent=not cfg["opaque"], crypto_depth=cfg["crypto_depth"])
@@ -372,13 +372,13 @@ def main(cfg):
             reopen(project)
             scene = bpy.context.scene
             if file_hash(project)!=cfg["source_hash"] or file_hash(baseline)!=result["baseline_sha256"]:
-                raise FileExistsError("变形检查期间工程发生变化")
+                raise FileExistsError("変形チェック中にプロジェクトが変更された")
         shots = []
         window = []
         def draw(index, ob, siblings):
             group = [x.name for x in [ob,*siblings]]
             if window and window[0]!=group:
-                raise ValueError("同一张表情拼图须保持同一组网格")
+                raise ValueError("同一の表情比較シートでは同じメッシュ組を維持すること")
             opt = dict(cfg, shots=["front:1"], only=group, hide=[], style="render",
                        label=Path(cfg["sheet"]).stem+"-"+str(index), box=window[1] if window else None)
             rendered = preview(scene, folder, opt)

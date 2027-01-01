@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <a href="./README.md">中文</a> · <a href="./README.en.md">English</a> · <a href="./README.ja.md">日本語</a> · <strong>한국어</strong> | <a href="./SKILL.md">문서</a> | <a href="./CONTRIBUTING.md">기여</a> | <a href="https://github.com/CheshireMew/character-3d/issues">피드백</a>
+  <a href="./README.md">日本語</a> · <a href="./README.zh.md">中文</a> · <a href="./README.en.md">English</a> · <strong>한국어</strong> | <a href="./SKILL.md">문서</a> | <a href="./CONTRIBUTING.md">기여</a> | <a href="https://github.com/maha0525/character-3d/issues">피드백</a>
 </p>
 
 <p align="center">

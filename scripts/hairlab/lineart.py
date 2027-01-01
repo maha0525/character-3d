@@ -80,14 +80,14 @@ def solve_pair(d,ridges,guide):
     for p in a:
         point(p,d.size)
     if np.min(length(np.diff(a,axis=0)))<1:
-        raise ValueError("参考点太近")
+        raise ValueError("参考点が近すぎる")
     width=finite(guide["width_px"],"width_px",3.,min(d.size)/3)
     taper=finite(guide.get("taper_start",.63),"taper_start",0.,.95)
     route=CubicSpline(arc(a),a,bc_type="natural")
     dense=route(np.linspace(0,1,360))
     size=int(np.ceil(length(np.diff(dense,axis=0)).sum()/d.step))+1
     if size<14 or size>1800:
-        raise ValueError("检查线稿引导弧长")
+        raise ValueError("線画ガイドの弧長を確認すること")
     u=np.linspace(0,1,size)
     center=np.column_stack([np.interp(u,arc(dense),c) for c in dense.T])
     tang=unit(np.gradient(center,axis=0))

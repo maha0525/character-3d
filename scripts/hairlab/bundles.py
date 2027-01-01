@@ -6,25 +6,25 @@ from .recipes import array, keys, finite
 
 def compile_view(data,view):
     if data.get("view")!=view or data.get("format")!=1 or not data.get("bundles"):
-        raise ValueError(f"造型需要 {view} 识别数据和有效的主边线")
+        raise ValueError(f"スタイリングには {view} の認識データと有効なメイン輪郭線が必要")
     x0=data.get("center_x",data["part_px"][0])
     y0=data["crown_y"]
     height=data["hem_y"]-y0
     if height<=0:
-        raise ValueError("发顶应高于发梢")
+        raise ValueError("頭頂は毛先より高い位置にある必要がある")
     bands={}
     for name,style in data["bundles"].items():
         keys(style,{"kind","level","width","members"},"bundle")
         if name not in data["tracks"]:
-            raise ValueError(f"缺少边线 {name}")
+            raise ValueError(f"輪郭線が不足している: {name}")
         rec=data["tracks"][name]
         p=array(rec["points"],2,name)
         if np.count_nonzero(rec["visible"])<5:
-            raise ValueError(f"{name} 可见段太短")
+            raise ValueError(f"{name} の可視区間が短すぎる")
         # Preserve the measured sweeps in a head-relative, unmirrored chart.
         uv=(p-[x0,y0])/height
         if np.ptp(uv[:,1])<.16:
-            raise ValueError(f"{name} 可见弧长不足以支撑主束")
+            raise ValueError(f"{name} の可視弧長がメイン束を支えるのに不足している")
         edge=interp(np.linspace(0,1,24),np.column_stack((arc(uv),uv)),False)
         bands[name]=dict(spine=edge.round(6).tolist(),**style)
         bands[name].setdefault("level",0. if style.get("kind")=="under" else 1.)
@@ -32,13 +32,13 @@ def compile_view(data,view):
             region=rec["ribbon"]
             sides=np.asarray(region["sides"],float)
             if sides.shape!=(len(p),2,2):
-                raise ValueError(f"{name} 两侧边线与中心线的采样点数不一致")
+                raise ValueError(f"{name} の両側輪郭線と中心線のサンプル点数が一致しない")
             # Keep transverse widths only where both edges remain visible.
             # Bridge the gaps along the same curve instead of measuring
             # against the occluding stroke at a crossing.
             ok=np.asarray(region["edge_visible"],bool).all(axis=1)
             if np.count_nonzero(ok)<4:
-                raise ValueError(f"{name} 可用的双边线稿不足")
+                raise ValueError(f"{name} の有効な両側線画が不足している")
             sizes=length(sides[:,1]-sides[:,0])/height
             widths=np.interp(np.linspace(0,1,len(edge)),arc(uv)[ok],sizes[ok])
             widths=np.convolve(np.pad(widths,2,mode="edge"),[1,2,3,2,1],"valid")/9
@@ -46,7 +46,7 @@ def compile_view(data,view):
             bands[name]["members"]=1
             if region.get("parent"):
                 if view!="back":
-                    raise ValueError("侧缘分支需要背面坐标")
+                    raise ValueError("側縁の分岐には背面座標が必要")
                 bands[name]["parent"]=region["parent"]
     # Estimate local scale from separation between adjacent edges at midrun.
     for name,band in bands.items():
@@ -61,7 +61,7 @@ def compile_view(data,view):
             if not other.get("parent") and xy[0,1]<=y<=xy[-1,1] and other.get("kind","veil")==band.get("kind","veil"):
                 positions[k]=float(np.interp(y,xy[:,1],xy[:,0]))
         if name not in positions:
-            raise ValueError(f"无法给 {name} 确定宽度")
+            raise ValueError(f"{name} の幅を決定できない")
         distances=[x-positions[name] for x in positions.values()]
         gaps=[min((sign*v for v in distances if sign*v>.012),default=.104) for sign in [-1,1]]
         band.setdefault("width",round(float(np.clip(sum(gaps)*.87,.106,.195)),5))
@@ -88,7 +88,7 @@ def compile_flow(data,flank=None):
         for prefix,yaw in (("F.",42.),("M.",-42.)):
             for k,b in side.items():
                 if prefix+k in bands:
-                    raise ValueError(f"重复的发组 {prefix+k}")
+                    raise ValueError(f"髪束グループが重複している: {prefix+k}")
                 bands[prefix+k]=dict(b,yaw=yaw)
             crosses.extend(dict(over=prefix+r["over"],under=prefix+r["under"],uv=r["uv"]) for r in order)
     return dict(bands=bands,order=crosses,pitch_mm=8.,fan_mm=6.,width_scale=1.,
@@ -99,10 +99,10 @@ def settings(flow):
     keys(flow,{"bands","order","pitch_mm","fan_mm","width_scale","atlas",
                "liner_inset_mm","side_release_mm","curl_relief_mm","nape_tuck_mm"},"flow")
     if not isinstance(flow.get("bands"),dict) or not flow["bands"]:
-        raise ValueError("flow 需要发组")
+        raise ValueError("flow には髪束グループが必要")
     for name,b in flow["bands"].items():
         if not name or len(name.encode())>30 or not name.replace(".","").isalnum():
-            raise ValueError("检查发组名")
+            raise ValueError("髪束グループ名を確認すること")
         extra=set()
         if "atlas" in flow:
             extra={"id","width_mm","thick_mm","taper","zone","offset_mm","sweep_mm","release_mm",
@@ -115,7 +115,7 @@ def settings(flow):
                 extra.update({"opposite","arch","sign"})
                 other=flow["bands"].get(b["opposite"],{})
                 if b["sign"] not in (-1,1) or other.get("opposite")!=name or other.get("sign")!=-b["sign"]:
-                    raise ValueError(f"{name} 缺少对应的另一侧发束")
+                    raise ValueError(f"{name} に対応する反対側の髪束がない")
             if "hook" in b:
                 radius,turn=b["hook"]
                 finite(radius,"hook radius",4.,100.)
@@ -123,34 +123,34 @@ def settings(flow):
             if b["zone"]!="wing":
                 array(b["relief"],2,"relief",knots=True)
             elif len(b["depth"])!=len(b["spine"]):
-                raise ValueError(f"{name} 缺少侧面纵深")
+                raise ValueError(f"{name} に側面の奥行きが不足している")
         keys(b,{"spine","kind","members","width","level","yaw","widths","parent"}|extra,"flow.bands")
         finite(b.get("yaw",0.),"yaw",-90.,90.)
         array(b["spine"],2,name)
         if "widths" in b:
             arr=np.asarray(b["widths"],float)
             if arr.shape!=(len(b["spine"]),) or not ((arr>0)&(arr<.6)).all() or b.get("members")!=1:
-                raise ValueError(f"{name} 检查各段宽度和单束设置")
+                raise ValueError(f"{name} の区間幅と単束設定を確認すること")
         if "parent" in b:
             parent=flow["bands"].get(b["parent"])
             if not parent or b["parent"]==name or parent.get("parent") or "widths" not in b or b.get("yaw"):
-                raise ValueError(f"{name} 缺少可用的背面主束")
+                raise ValueError(f"{name} に有効な背面メイン束がない")
         if b.get("kind","veil") not in (("veil","under","lace","loop") if "atlas" in flow else ("veil","under")):
-            raise ValueError(f"未知发层 {name}")
+            raise ValueError(f"未知の髪レイヤー: {name}")
         if b.get("members",3) not in (1,3,5):
-            raise ValueError("每组使用 1、3 或 5 束")
+            raise ValueError("各グループは 1・3・5 束のいずれかにすること")
         finite(b["width"],"width",.02,.45)
         finite(b.get("level",0.),"level",0.,9.)
     for row in flow["order"]:
         keys(row,{"over","under","uv","yaw"},"flow.order")
         if any(row[k] not in flow["bands"] for k in ("over","under")) or row["over"]==row["under"]:
-            raise ValueError(f"层次引用了未知或相同发组 {row}")
+            raise ValueError(f"レイヤー順が未知または同一の髪束グループを参照している: {row}")
         if "yaw" in row and "atlas" in flow:
             finite(row["yaw"],"yaw",-90.,90.)
         elif flow["bands"][row["over"]].get("yaw",0)!=flow["bands"][row["under"]].get("yaw",0):
-            raise ValueError("交点上的两组边线必须来自同一个视角")
+            raise ValueError("交点上の2本の輪郭線は同一視点由来である必要がある")
         if np.asarray(row["uv"]).shape!=(2,) or not np.isfinite(row["uv"]).all():
-            raise ValueError("交点需要两个坐标")
+            raise ValueError("交点には2つの座標が必要")
     finite(flow["pitch_mm"],"pitch_mm",1.,20.)
     finite(flow["fan_mm"],"fan_mm",0.,35.)
     finite(flow["width_scale"],"width_scale",.35,2.)
@@ -248,7 +248,7 @@ def build(head,cfg):
         # below the part, where the image is no longer dominated by the ears.
         pts=pts[pts[:,1]>.175]
         if len(pts)<3:
-            raise ValueError(f"发组 {name} 缺少发顶下方的可见段")
+            raise ValueError(f"髪束グループ {name} に頭頂より下の可視区間が不足している")
         x=part-pts[:,0]*height
         z=top-pts[:,1]*height
         radial=side+(5 if not under else 2)

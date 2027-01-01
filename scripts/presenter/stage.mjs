@@ -2,7 +2,7 @@
 import {Presenter} from '/presenter.mjs'
 async function post(path, body) {
     const res = await fetch('/worker/'+path, {method:'POST',body})
-    if (!res.ok) throw Error('帧写入失败 '+path)
+    if (!res.ok) throw Error('フレーム書き込み失敗: '+path)
 }
 async function render() {
     const clock = performance.now()
@@ -11,10 +11,10 @@ async function render() {
     const canvas = document.querySelector('canvas')
     const stage = await Presenter.open(canvas, width * webgl.scale, height * webgl.scale)
     const {camera:c, actor} = stage
-    if (actor.data.look.id !== webgl.identity) throw Error('工程指定的形象与演播室不一致')
+    if (actor.data.look.id !== webgl.identity) throw Error('プロジェクト指定のモデルとスタジオが一致しない')
     if (webgl.fit) {
         const {seatCapeFacing} = await import('/'+webgl.fit)
-        if (!seatCapeFacing(actor.parts)) throw Error('披肩结构有变化，请复核滚边及模型版本')
+        if (!seatCapeFacing(actor.parts)) throw Error('ケープ構造に変化あり。パイピングとモデルバージョンを再確認すること')
     }
     const out = document.createElement('canvas')
     out.width = width; out.height = height
@@ -27,7 +27,7 @@ async function render() {
     c.position.set(0,center,distance); c.lookAt(0,center,0)
     c.updateProjectionMatrix(); c.updateMatrixWorld(true)
     const motion = actor.catalog.find(x => x.code === webgl.action)
-    if (!motion) throw Error('缺少动作 ' + webgl.action)
+    if (!motion) throw Error('モーションが見つからない: ' + webgl.action)
     const base = Object.fromEntries(actor.data.faceControls.map(name => [name,0]))
     const times = [], begin = performance.now()
     for (const [index, v, seconds] of samples) {
@@ -46,10 +46,10 @@ async function render() {
         stage.ground.frame(f)
         stage.fusion.frame(f,c)
         stage.renderer.render(stage.scene,c)
-        if (stage.gl.isContextLost()) throw Error('WebGL 上下文丢失')
+        if (stage.gl.isContextLost()) throw Error('WebGL コンテキストが失われた')
         ctx.drawImage(canvas,0,0,width,height)
         const blob = await new Promise(ok => out.toBlob(ok,'image/png'))
-        if (!blob) throw Error('无法导出 PNG')
+        if (!blob) throw Error('PNG の書き出しに失敗')
         await post('image/'+index,blob)
         times.push((performance.now()-before)/1000)
     }

@@ -17,7 +17,7 @@ from project_paths import LIBRARY, ROOT, WORK, leaf, project_dir
 def absolute(src):
     path = Path(src).expanduser()
     if not path.is_absolute():
-        raise ValueError(f"请指定绝对路径：{src}")
+        raise ValueError(f"絶対パスを指定すること：{src}")
     return path.resolve()
 
 
@@ -34,7 +34,7 @@ def need(cfg, *names):
     from commands import DependencyError
     for name in names:
         if not cfg.get(name) or not absolute(cfg[name]).is_file():
-            raise DependencyError(f"找不到 {name}，请检查 local.json 或 PATH，参见 references/tools.md")
+            raise DependencyError(f"{name} が見つからない。local.json または PATH を確認し、references/tools.md を参照すること")
 
 
 def budget():
@@ -55,7 +55,7 @@ def budget():
                 if path not in excluded:
                     counts[str(path.relative_to(ROOT))] = (path.stat().st_size + 3) // 4
     if any(v > 9000 for v in counts.values()):
-        raise ValueError(f"单篇 Markdown 超过 9000 tokens：{counts}")
+        raise ValueError(f"単一 Markdown が 9000 tokens を超過：{counts}")
     return counts
 
 
@@ -81,29 +81,29 @@ def preview_baseline(args):
     path = absolute(args.baseline)
     record = json.loads(path.read_text(encoding="utf-8-sig"))
     if not isinstance(record, dict) or not isinstance(record.get("blend"), str):
-        raise ValueError("--baseline 需要整份 preview 输出 JSON")
+        raise ValueError("--baseline には preview の出力 JSON 全体が必要")
     if any(s.split(":")[0] == "scene" or ":" not in s for s in args.shots):
-        raise ValueError("--baseline 需要逐个指定正交机位与帧号，如 front:1 back:1")
+        raise ValueError("--baseline では平行投影カメラとフレーム番号を個別に指定すること（例: front:1 back:1）")
     for key in ("shots", "style", "size", "only", "hide"):
         if record.get(key) != getattr(args, key):
-            raise ValueError(f"基准预览的 {key} 缺失或不一致，请核对取景及显隐参数")
+            raise ValueError(f"基準プレビューの {key} が欠落または不一致。画角および表示・非表示パラメータを確認すること")
     if args.style == "topology":
         diag = record.get("diagnostic") or {}
         if diag.get("mesh_slot") != args.mesh_slot or diag.get("deformed") != args.deformed:
-            raise ValueError("拓扑对照需使用相同的材质槽范围与变形设置")
+            raise ValueError("トポロジ比較では同一のマテリアルスロット範囲と変形設定を使用すること")
     box = record.get("box")
     if (not isinstance(box, list) or len(box) != 4
             or not all(type(v) in (int, float) and math.isfinite(v) for v in box) or box[3] <= 0):
-        raise ValueError("基准预览没有有效的正交画框")
+        raise ValueError("基準プレビューに有効な平行投影画角がない")
     if args.box and args.box != box:
-        raise ValueError("--box 与基准画框不同，省略 --box 可沿用基准")
+        raise ValueError("--box が基準画角と異なる（--box 省略で基準を流用可能）")
     files = record.get("previews")
     if (not isinstance(files, list) or len(files) != len(args.shots)
             or not all(isinstance(f, str) for f in files)):
-        raise ValueError("基准预览单图与机位不对应")
+        raise ValueError("基準プレビューの個別画像とカメラアングルが一致しない")
     images = [absolute(f).resolve(strict=True) for f in files]
     if len(set(images)) != len(images) or not all(p.is_file() and p.suffix.lower() == ".png" for p in images):
-        raise ValueError("每个基准机位需要独立的 PNG 单图")
+        raise ValueError("各基準カメラアングルに独立した PNG 画像が必要")
     args.box = box
     return {"record": str(path), "blend": record["blend"], "previews": list(map(str, images))}
 
@@ -128,7 +128,7 @@ def blender(cfg, folder, options):
             raise FileNotFoundError(source)
         options["source_hash"] = digest(source)
         if options.get("expect") and options["expect"].lower() != options["source_hash"]:
-            raise FileExistsError("源工程已经变化，请重新检查")
+            raise FileExistsError("元プロジェクトが変更されている。再確認すること")
         cmd.append(source)
     cmd += ["--python", ROOT / "scripts" / "studio.py", "--", json.dumps(options)]
     output = execute(cmd, folder)
@@ -143,7 +143,7 @@ def blender(cfg, folder, options):
                     "FileExistsError": FileExistsError}.get(failure["type"], RuntimeError)
             raise kind(failure["message"])
         return result
-    raise RuntimeError("未收到 Blender 结果\n" + output[-2200:])
+    raise RuntimeError("Blender の結果を受信できなかった\n" + output[-2200:])
 
 
 class Parser(argparse.ArgumentParser):
@@ -161,20 +161,20 @@ def configuration():
     for key, (summary, _, _) in COMMANDS.items():
         s = actions.add_parser(key, help=summary, description=summary)
         if key == "guide-index":
-            s.add_argument("--source", required=True, help="PDF 或 book.json 的绝对路径")
-            s.add_argument("--out", required=True, help="项目内 *.index.json 的绝对路径")
-            s.add_argument("--labels", help="已核对的旧版 PDF 图位标注 JSON 的绝对路径")
-            s.add_argument("--replace", action="store_true", help="更新已有索引")
+            s.add_argument("--source", required=True, help="PDF または book.json の絶対パス")
+            s.add_argument("--out", required=True, help="プロジェクト内の *.index.json の絶対パス")
+            s.add_argument("--labels", help="確認済みの旧版 PDF 図版位置ラベル JSON の絶対パス")
+            s.add_argument("--replace", action="store_true", help="既存索引を更新")
             continue
         if key == "guide-find":
-            s.add_argument("--index", required=True, help="*.index.json 的绝对路径")
-            s.add_argument("words", nargs="*", help="多个关键词同时匹配")
-            s.add_argument("--id", help="完整页号标识或图号")
-            s.add_argument("--page", type=int, help="从封面算起的物理页码")
-            s.add_argument("--limit", type=int, default=6, help="最多返回几页")
+            s.add_argument("--index", required=True, help="*.index.json の絶対パス")
+            s.add_argument("words", nargs="*", help="複数キーワードの AND 検索")
+            s.add_argument("--id", help="完全なページ ID または図番号")
+            s.add_argument("--page", type=int, help="表紙から数えた物理ページ番号")
+            s.add_argument("--limit", type=int, default=6, help="最大返却ページ数")
             continue
         if key not in ("tools", "budget", "capabilities"):
-            s.add_argument("project", type=leaf, help="项目名，bases 指向本机底模库 assets/bases")
+            s.add_argument("project", type=leaf, help="プロジェクト名（bases はローカル素体ライブラリ assets/bases を指す）")
         if key == "presenter":
             from presenter import arguments
             arguments(s)
@@ -190,77 +190,77 @@ def configuration():
             s.add_argument("--version", type=leaf, default="model")
         if key in ("build", "patch"):
             s.add_argument("--hairmesh", action="store_true",
-                           help="仅为本次项目脚本启用已安装的 HairMesh 发束建模插件")
+                           help="今回のプロジェクトスクリプトのみインストール済み HairMesh 髪束モデリングプラグインを有効化")
         if key == "build":
             s.add_argument("--ref", action="append", default=[])
-            s.add_argument("--script", type=leaf, default="model.py", help="项目目录内的构建脚本")
-            s.add_argument("--rigify", action="store_true", help="工程需要 Rigify 时启用")
+            s.add_argument("--script", type=leaf, default="model.py", help="プロジェクトディレクトリ内のビルドスクリプト")
+            s.add_argument("--rigify", action="store_true", help="プロジェクトで Rigify が必要な場合に有効化")
         if key in {"preview", "probe", "inspect", "check-uv", "compare", "patch",
                    "check-mesh", "check-motion", "export", "render-passes"}:
             source = s.add_mutually_exclusive_group()
             if key == "patch":
                 source.required = True
                 source.add_argument("--from-version", type=leaf)
-                s.add_argument("--version", type=leaf, required=True, help="新版本名")
-                s.add_argument("--script", type=leaf, required=True, help="项目内定义 patch(project) 的 Python 文件")
-                s.add_argument("--expect", help="预期源工程 SHA-256")
+                s.add_argument("--version", type=leaf, required=True, help="新バージョン名")
+                s.add_argument("--script", type=leaf, required=True, help="プロジェクト内で patch(project) を定義する Python ファイル")
+                s.add_argument("--expect", help="想定する元プロジェクトの SHA-256")
             else:
                 source.add_argument("--version", type=leaf, default="model")
-            source.add_argument("--blend", help="已有 .blend 的绝对路径")
+            source.add_argument("--blend", help="既存 .blend の絶対パス")
         production_cli.arguments(key, s)
         if key in {"patch", "compare"}:
-            s.add_argument("--protect", nargs="+", default=[], help="须保持不变的对象名或通配式")
+            s.add_argument("--protect", nargs="+", default=[], help="変更せず保持するオブジェクト名またはワイルドカード")
         if key == "compare":
-            s.add_argument("--against", required=True, help="候选版本名或 .blend 绝对路径")
+            s.add_argument("--against", required=True, help="候補バージョン名または .blend の絶対パス")
         if key in {"inspect", "check-uv"}:
             s.add_argument("--frame", type=int)
             s.add_argument("--only", nargs="+", default=[])
         if key == "inspect":
-            s.add_argument("--clearance-to", metavar="MESH", help="对指定表面测量毛发半径或表面顶点间距")
+            s.add_argument("--clearance-to", metavar="MESH", help="指定サーフェスに対する毛束半径または表面頂点距離を計測")
         if key == "check-uv":
-            s.add_argument("--tiles", type=int, nargs="+", default=[1001], help="许可的 UDIM 编号")
-            s.add_argument("--stretch", type=float, default=4., help="局部最大与最小伸缩之比")
+            s.add_argument("--tiles", type=int, nargs="+", default=[1001], help="許可する UDIM 番号")
+            s.add_argument("--stretch", type=float, default=4., help="局所の最大・最小伸縮比")
         if key in {"preview", "probe"}:
             if key == "probe":
-                s.add_argument("--shot", required=True, help="预览中的一个机位和帧")
+                s.add_argument("--shot", required=True, help="プレビュー内のカメラアングルとフレーム")
                 s.add_argument("--pixel", type=int, nargs=2, required=True, metavar=("X", "Y"))
             else:
                 s.add_argument("--style", choices=("render", "clay", "line", "projection", "topology",
                                                    "alpha", "checker", "layers"), default="render")
                 s.add_argument("--mesh-slot", type=int, action="append", default=[],
-                               help="topology 只画指定材质槽的面，从 0 开始，可重复")
+                               help="topology で指定マテリアルスロットの面のみ描画（0 始まり・複数指定可）")
                 s.add_argument("--loop-edge", type=int, nargs=2, action="append", default=[], metavar=("A","B"),
-                               help="topology 从两个相邻编辑顶点追踪闭合循环边，可重复")
+                               help="topology で隣接する2つの編集頂点から閉じたエッジループを追跡（複数指定可）")
                 s.add_argument("--deformed", action="store_true",
-                               help="topology 使用当前帧的变形位置，要求面和顶点顺序不变")
+                               help="topology で現在フレームの変形後位置を使用（面・頂点順序の不変が前提）")
             s.add_argument("--size", type=int, default=640)
-            s.add_argument("--only", nargs="+", default=[], help="只显示匹配的物体，支持 * 通配符")
-            s.add_argument("--hide", nargs="+", default=[], help="隐藏匹配的物体，支持 * 通配符")
+            s.add_argument("--only", nargs="+", default=[], help="一致するオブジェクトのみ表示（* ワイルドカード対応）")
+            s.add_argument("--hide", nargs="+", default=[], help="一致するオブジェクトを非表示（* ワイルドカード対応）")
             s.add_argument("--box", type=float, nargs=4, metavar=("X", "Y", "Z", "SPAN"),
-                           help="复用预览返回的正交中心及画幅边长")
+                           help="プレビューが返した平行投影中心と画幅を再利用")
         if key == "preview":
             s.add_argument("--shots", nargs="+", default=["front:1", "quarter:1", "side:1"],
-                           help="静态机位和帧号，如 front:0 top:0 high:0 yaw-65up30:0")
+                           help="静止カメラアングルとフレーム番号（例: front:0 top:0 high:0 yaw-65up30:0）")
             s.add_argument("--sheet", type=leaf)
-            s.add_argument("--label", type=leaf, help="区分同版本同角度的预览")
-            s.add_argument("--baseline", help="固定对照的 preview 输出 JSON 绝对路径，复用其画框和单图")
+            s.add_argument("--label", type=leaf, help="同一バージョン・同一アングルのプレビューを区別するラベル")
+            s.add_argument("--baseline", help="固定比較用 preview 出力 JSON の絶対パス（画角と個別画像を再利用）")
             ref = s.add_mutually_exclusive_group()
-            ref.add_argument("--beside", nargs="+", default=[], help="拼图左侧的参考图、旧版图绝对路径")
-            ref.add_argument("--above", nargs="+", default=[], help="上排参考图绝对路径，与正交机位逐列对应")
+            ref.add_argument("--beside", nargs="+", default=[], help="比較シート左側の参考画像・旧版画像の絶対パス")
+            ref.add_argument("--above", nargs="+", default=[], help="上段参考画像の絶対パス（平行投影カメラと列ごとに1対1対応）")
         if key == "overlay":
-            s.add_argument("--guide", required=True, type=leaf, help="项目内的原画弧线与固定对齐点 JSON")
-            s.add_argument("--image", required=True, help="实际模型的单机位 PNG 绝对路径")
-            s.add_argument("--samples", type=leaf, help="项目内本版模型可见边和标志点的像素坐标 JSON")
-            s.add_argument("--out", required=True, type=leaf, help="项目内的新 PNG 名")
+            s.add_argument("--guide", required=True, type=leaf, help="プロジェクト内の原画カーブと固定位置合わせ点 JSON")
+            s.add_argument("--image", required=True, help="実モデルの単一アングル PNG 絶対パス")
+            s.add_argument("--samples", type=leaf, help="プロジェクト内の現版モデル可視エッジ・基準点ピクセル座標 JSON")
+            s.add_argument("--out", required=True, type=leaf, help="プロジェクト内の新規 PNG 名")
         if key == "animate":
             s.add_argument("--start", type=int, required=True)
             s.add_argument("--end", type=int, required=True)
-            s.add_argument("--stream", action="store_true", help="向 FFmpeg 逐帧传输，免存整套 PNG")
+            s.add_argument("--stream", action="store_true", help="FFmpeg へ1フレームずつ送信し、連番 PNG の保存を省略")
         if key == "reference":
             s.add_argument("video")
             where = s.add_mutually_exclusive_group(required=True)
             where.add_argument("--at", type=float, nargs="+")
-            where.add_argument("--frames", type=int, nargs="+", help="参考片帧号，从 1 起算")
+            where.add_argument("--frames", type=int, nargs="+", help="参考映像のフレーム番号（1 始まり）")
             s.add_argument("--label", type=leaf, default="ref")
         if key == "deliver":
             s.add_argument("file", type=leaf)
@@ -289,7 +289,7 @@ def main():
             if exc.name != "pypdf":
                 raise
             from commands import DependencyError
-            raise DependencyError("旧 PDF 建索引需使用已安装 pypdf 的 Python。查索引无需安装。") from exc
+            raise DependencyError("旧 PDF の索引作成には pypdf を導入済みの Python が必要。索引検索には不要。") from exc
     if kind == "tools":
         cfg = settings()
         available = {k: bool(v) and Path(v).is_absolute() and
@@ -344,17 +344,17 @@ def main():
         for value in args.frames or args.at:
             if args.frames:
                 if value < 1:
-                    raise ValueError("参考片帧号从 1 起算")
+                    raise ValueError("参考映像のフレーム番号は 1 から開始")
                 dst = refs / f"{args.label}-f{value:06d}.png"
                 params = ["-i", video, "-map", "0:v:0", "-vf", f"select=eq(n\\,{value-1})", "-vsync", "0"]
             else:
                 if not math.isfinite(value) or value < 0:
-                    raise ValueError("请指定非负秒数")
+                    raise ValueError("0以上の秒数を指定すること")
                 dst = refs / f"{args.label}-{value:.3f}.png"
                 params = ["-ss", str(value), "-i", video, "-map", "0:v:0"]
             ffmpeg(cfg, folder, [*params, "-frames:v", "1", dst])
             if not dst.is_file():
-                raise ValueError(f"视频中未取到指定位置 {value}")
+                raise ValueError(f"動画から指定位置 {value} を取得できなかった")
             out.append(str(dst))
         return {"images": out}
     need(cfg, "blender")
@@ -374,17 +374,17 @@ def main():
     if kind in {"build", "patch"}:
         script = folder / args.script
         if script.suffix.lower() != ".py" or not script.is_file():
-            raise FileNotFoundError(f"请在项目内准备构建脚本 {script}")
+            raise FileNotFoundError(f"プロジェクト内にビルドスクリプトを用意すること: {script}")
         if kind == "build":
             args.ref = [str(absolute(f).resolve(strict=True)) for f in args.ref]
         elif not args.blend:
             args.blend = str(folder / (args.from_version + ".blend"))
         if (folder / (args.version + ".blend")).exists():
-            raise FileExistsError("目标版本已存在，请换一个版本名")
+            raise FileExistsError("出力先バージョンは既に存在する。別のバージョン名を指定すること")
     if kind == "animate":
         need(cfg, "ffmpeg")
         if args.start < 0 or args.end < args.start:
-            raise ValueError("请指定有效的起止帧")
+            raise ValueError("有効な開始・終了フレームを指定すること")
         dst = folder / (args.version + ".mp4")
         if dst.exists():
             raise FileExistsError(dst)
@@ -393,7 +393,7 @@ def main():
     if getattr(args, "blend", None):
         source = absolute(args.blend).resolve(strict=True)
         if source.suffix.lower() != ".blend" or not source.is_file():
-            raise ValueError("请指定已有的 .blend 文件")
+            raise ValueError("既存の .blend ファイルを指定すること")
         args.blend = str(source)
         if kind != "patch":
             args.version = source.stem
@@ -405,37 +405,37 @@ def main():
         args.against = str(path.resolve())
     if kind == "check-uv":
         if min(args.tiles) < 1001 or not math.isfinite(args.stretch) or args.stretch < 1:
-            raise ValueError("请使用有效的 UDIM 编号和不小于 1 的有限伸缩比")
+            raise ValueError("有効な UDIM 番号と 1 以上の有限伸縮比を指定すること")
     if kind == "inspect" and args.clearance_to and not args.only:
-        raise ValueError("距离检查需要 --only 指定发束或其他待测对象")
+        raise ValueError("距離チェックには --only で髪束などの計測対象を指定すること")
     if kind in {"preview", "probe"}:
         if args.box and (not all(map(math.isfinite, args.box)) or args.box[-1] <= 0):
-            raise ValueError("--box 需要有限的中心坐标和正的画幅边长")
+            raise ValueError("--box には有限の中心座標と正の画幅が必要")
         if args.size < 4:
-            raise ValueError("分辨率太小")
+            raise ValueError("解像度が小さすぎる")
     if kind == "probe":
         args.shots, args.style, args.label, args.sheet = [args.shot], "probe", None, None
     if kind == "preview":
         if args.style == "topology":
             if not args.only:
-                raise ValueError("topology 需要用 --only 选一个网格对象")
+                raise ValueError("topology では --only でメッシュオブジェクトを1つ指定すること")
             if any(i < 0 for i in args.mesh_slot):
-                raise ValueError("--mesh-slot 从 0 开始")
+                raise ValueError("--mesh-slot は 0 から開始")
             args.mesh_slot = sorted(set(args.mesh_slot))
         elif args.mesh_slot or args.loop_edge or args.deformed:
-            raise ValueError("--mesh-slot、--loop-edge 和 --deformed 仅用于 --style topology")
+            raise ValueError("--mesh-slot、--loop-edge、--deformed は --style topology 専用")
         if (args.beside or args.above or args.baseline) and not args.sheet:
-            raise ValueError("--beside、--above 或 --baseline 需要 --sheet 输出文件名")
+            raise ValueError("--beside、--above、--baseline には --sheet 出力ファイル名が必要")
         if args.baseline and args.beside:
-            raise ValueError("--baseline 按行排版，参考图请用 --above")
+            raise ValueError("--baseline は行単位で配置するため、参考画像は --above を使用すること")
         baseline = preview_baseline(args) if args.baseline else None
         if args.above:
             if len(args.above) != len(args.shots) or any(v.split(":")[0]=="scene" for v in args.shots):
-                raise ValueError("--above 每个正交机位需要一张对应的参考图")
+                raise ValueError("--above には各平行投影カメラに対応する参考画像が1枚ずつ必要")
             args.above = [str(absolute(f).resolve(strict=True)) for f in args.above]
         args.beside = [str(absolute(f).resolve(strict=True)) for f in args.beside]
         if args.sheet and not args.sheet.lower().endswith(".png"):
-            raise ValueError("--sheet 使用 PNG 文件名")
+            raise ValueError("--sheet には PNG ファイル名を指定すること")
         if args.sheet:
             need(cfg, "ffmpeg")
             if (folder / args.sheet).exists():

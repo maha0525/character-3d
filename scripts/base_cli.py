@@ -10,52 +10,52 @@ OPS = WRITES + ("base-inspect", "base-index", "base-select", "deform-check")
 
 def arguments(key, p, leaf):
     if key == "base-index":
-        p.add_argument("--prepare-from", help="从本地源素材目录按目录清单创建缺失母版")
-        p.add_argument("--catalog", required=True, help="按版本、角色部位和网格建索引的 JSON 绝对路径")
+        p.add_argument("--prepare-from", help="ローカルのソース素材ディレクトリからカタログに従い不足しているマスター版を作成")
+        p.add_argument("--catalog", required=True, help="バージョン・キャラクター部位・メッシュ別に索引を作る JSON の絶対パス")
         p.add_argument("--index", type=leaf, default="library.json")
         return
     if key == "base-select":
-        p.add_argument("--target", required=True, help="目标比例与能力要求 JSON")
+        p.add_argument("--target", required=True, help="目標比率と必要機能の仕様 JSON")
         p.add_argument("--index", type=leaf, default="library.json")
         return
     if key in ("base-inspect", "base-import"):
-        p.add_argument("--source", required=True, help="绝对路径 .blend/.fbx/.glb/.gltf/.vrm")
-        p.add_argument("--only", nargs="+", default=[], help="只保留指定网格，骨架与父对象保留")
-        p.add_argument("--profile", help="素材映射 JSON，含来源、许可、对象与贴图")
-        p.add_argument("--yaw", type=float, help="绕世界 Z 轴旋转角度，VRM 0 默认 180")
+        p.add_argument("--source", required=True, help=".blend/.fbx/.glb/.gltf/.vrm の絶対パス")
+        p.add_argument("--only", nargs="+", default=[], help="指定メッシュのみ保持（アーマチュアと親オブジェクトは保持）")
+        p.add_argument("--profile", help="出典・ライセンス・オブジェクト・テクスチャを含む素材マッピング JSON")
+        p.add_argument("--yaw", type=float, help="ワールド Z 軸周りの回転角度（VRM 0 のデフォルトは 180）")
     else:
         sel = p.add_mutually_exclusive_group(required=True)
         sel.add_argument("--from-version", type=leaf)
-        sel.add_argument("--blend", help="基准 .blend 的绝对路径")
+        sel.add_argument("--blend", help="基準 .blend の絶対パス")
         if key in WRITES:
             p.add_argument("--protect", nargs="+", default=[])
         if key in ("face-fit", "base-fit", "deform-check"):
-            p.add_argument("--recipe", required=True, help="参数 JSON 绝对路径")
+            p.add_argument("--recipe", required=True, help="パラメータ JSON の絶対パス")
         if key == "shape-transfer":
-            p.add_argument("--donor", required=True, help="含形态键的 .blend 路径或项目版本")
+            p.add_argument("--donor", required=True, help="シェイプキーを含む .blend パスまたはプロジェクトバージョン")
             p.add_argument("--object", required=True)
             p.add_argument("--donor-object")
             p.add_argument("--keys", nargs="+", required=True)
             p.add_argument("--replace", action="store_true")
         if key == "garment-fit":
-            p.add_argument("--reference", required=True, help="变形前的身体版本或 .blend 路径")
-            p.add_argument("--body", required=True, help="作为适配依据的身体网格，自动列入保护对象")
-            p.add_argument("--garment", required=True, help="当前工程里尚未适配的衣物对象")
-            p.add_argument("--max-gap", required=True, type=float, help="允许的最大初始间距，世界单位")
-            p.add_argument("--weights", action="store_true", help="从身体重建同名骨骼权重并绑定")
+            p.add_argument("--reference", required=True, help="変形前の身体バージョンまたは .blend パス")
+            p.add_argument("--body", required=True, help="フィット基準となる身体メッシュ（自動的に保護対象へ追加）")
+            p.add_argument("--garment", required=True, help="現在のプロジェクト内の未フィット衣装オブジェクト")
+            p.add_argument("--max-gap", required=True, type=float, help="許容される最大初期距離（ワールド単位）")
+            p.add_argument("--weights", action="store_true", help="身体から同名ボーンのウェイトを再構築してバインド")
     if key in WRITES:
         p.add_argument("--version", required=True, type=leaf)
     if key == "deform-check":
-        p.add_argument("--baseline", help="同拓扑原版 .blend 路径或项目版本，逐边比较新拉伸")
-        p.add_argument("--sheet", type=leaf, help="同一对象各测试的正面图 .png")
+        p.add_argument("--baseline", help="同トポロジの基準 .blend パスまたはプロジェクトバージョン（エッジごとに新規伸縮を比較）")
+        p.add_argument("--sheet", type=leaf, help="同一オブジェクトの各テスト正面図 .png")
         p.add_argument("--size", type=int, default=320)
-    p.add_argument("--expect", help="预期输入 SHA-256")
+    p.add_argument("--expect", help="期待される入力の SHA-256")
 
 
 def json_object(path):
     data = json.loads(path.read_text(encoding="utf-8-sig"))
     if not isinstance(data, dict):
-        raise ValueError(f"{path} 需要 JSON 对象")
+        raise ValueError(f"{path} は JSON オブジェクトである必要がある")
     return data
 
 
@@ -65,10 +65,10 @@ def index(folder, args, runner):
     if dst.exists():
         raise FileExistsError(dst)
     if dst.suffix.lower() != ".json":
-        raise ValueError("索引使用 .json")
+        raise ValueError("索引ファイルには .json を使用すること")
     items = json_object(config).get("models")
     if not items or not isinstance(items, list):
-        raise ValueError("需要 models 数组")
+        raise ValueError("models 配列が必要")
     rows = []
     cache = {}
     for item in items:
@@ -85,10 +85,10 @@ def index(folder, args, runner):
                 ".gltf",
                 ".vrm",
             ):
-                raise ValueError("清单中源模型路径无效")
+                raise ValueError("カタログ内のソースモデルパスが無効")
             checksum = runner.digest(source)
             if checksum != mapping["sha256"]:
-                raise FileExistsError(f"{version} 与清单记录的源文件不同")
+                raise FileExistsError(f"{version} がカタログ記載のソースファイルと異なる")
             opts = dict(
                 command="base-import",
                 project=args.project,
@@ -121,10 +121,10 @@ def index(folder, args, runner):
             and "profile" in item
             and not any(c.get("sha256") == item["profile"]["sha256"] for c in inv["credits"])
         ):
-            raise FileExistsError(f"{version} 是另一个来源的工程，请换目录")
+            raise FileExistsError(f"{version} は別ソース由来のプロジェクトのため、別ディレクトリを指定すること")
         obj = next((m for m in inv["objects"] if m["name"] == item["object"]), None)
         if not obj:
-            raise ValueError(f"{version} 中没有 {item['object']}")
+            raise ValueError(f"{version} に {item['object']} が存在しない")
         keys = set(obj["keys"]) - set(obj["empty_keys"])
         features = []
         if obj["armature"]:
@@ -133,7 +133,7 @@ def index(folder, args, runner):
             features.append("uv")
         for flag, names in item.get("bindings", {}).items():
             if not names or not isinstance(names, list) or not set(names) <= keys:
-                raise ValueError(f"{version} 的 {flag} 映射引用了缺失或无位移的形态键")
+                raise ValueError(f"{version} の {flag} マッピングが欠損または変位ゼロのシェイプキーを参照している")
             features.append(flag)
         rows.append(
             dict(
@@ -158,7 +158,7 @@ def index(folder, args, runner):
 def select(folder, args, run):
     spec = json_object(run.absolute(args.target))
     if set(spec) - {"role", "ratios", "requires", "pixels"}:
-        raise ValueError("只支持 role、ratios、requires、pixels")
+        raise ValueError("role、ratios、requires、pixels のみサポート")
     ratios = spec.get("ratios", {})
     if "pixels" in spec:
         px = spec["pixels"]
@@ -168,9 +168,9 @@ def select(folder, args, run):
             or not {"width", "height"} <= px.keys()
             or set(px) - {"width", "height", "eyes", "depth"}
         ):
-            raise ValueError("请只指定 pixels 的 width、height 和可选的 eyes、depth")
+            raise ValueError("pixels には width、height および任意の eyes、depth のみ指定すること")
         if any(type(v) not in (int, float) or not math.isfinite(v) or v <= 0 for v in px.values()):
-            raise ValueError("像素尺寸须为正数")
+            raise ValueError("ピクセル寸法は正の数であること")
         ratios = {"width_height": px["width"] / px["height"]}
         if "eyes" in px:
             ratios["eye_separation"] = px["eyes"] / px["width"]
@@ -179,10 +179,10 @@ def select(folder, args, run):
     if not isinstance(ratios, dict) or any(
         type(v) not in (int, float) or not math.isfinite(v) or v <= 0 for v in ratios.values()
     ):
-        raise ValueError("ratios 需要正数")
+        raise ValueError("ratios は正の数であること")
     required = spec.get("requires", [])
     if not isinstance(required, list) or not all(isinstance(x, str) for x in required):
-        raise ValueError("requires 需要字符串数组")
+        raise ValueError("requires は文字列配列であること")
     rows, skipped = [], []
     for entry in json_object(folder / args.index)["models"]:
         if entry["role"] != spec.get("role", "head"):
@@ -207,7 +207,7 @@ def select(folder, args, run):
     return {
         "matches": sorted(rows, key=lambda x: x["score"]),
         "excluded": skipped,
-        "metric": "按指定比例的平均相对误差排序，同分保留库中顺序。仅供选样。",
+        "metric": "指定比率の平均相対誤差順に並べ替え、同点時はライブラリ順を保持。候補選定の参考用。",
     }
 
 
@@ -216,13 +216,13 @@ def prepare(args, folder, absolute, leaf, digest):
     kind = args.command
     refs = []
     if kind in WRITES and (folder / (args.version + ".blend")).exists():
-        raise FileExistsError("目标版本已存在，请另起版本")
+        raise FileExistsError("対象バージョンはすでに存在するため、別のバージョン名を指定すること")
     if kind in ("base-import", "base-inspect"):
         source = absolute(args.source)
         if source.suffix.lower() not in {".blend", ".fbx", ".vrm", ".glb", ".gltf"}:
-            raise ValueError("不支持的底模格式")
+            raise ValueError("未対応のベースモデル形式")
         if args.yaw is not None and not math.isfinite(args.yaw):
-            raise ValueError("无效旋转角度")
+            raise ValueError("無効な回転角度")
         opt["source"] = str(source)
         opt["blend"] = str(source) if source.suffix.lower() == ".blend" else None
         opt["version"] = opt.get("version", source.stem)
@@ -231,26 +231,26 @@ def prepare(args, folder, absolute, leaf, digest):
             opt["mapping"] = json_object(profile)
             refs.append(str(profile))
             if opt["mapping"].get("sha256") and digest(source) != opt["mapping"]["sha256"]:
-                raise FileExistsError("素材与映射记录不匹配")
+                raise FileExistsError("素材がマッピング記録と一致しない")
         refs.append(str(source))
     else:
         source = absolute(args.blend) if args.blend else folder / (args.from_version + ".blend")
         if source.suffix.lower() != ".blend":
-            raise ValueError("请指定 .blend 工程")
+            raise ValueError(".blend プロジェクトを指定すること")
         opt["blend"] = str(source)
         opt.setdefault("version", source.stem)
     if not source.is_file():
         raise FileNotFoundError(source)
     opt["source_hash"] = digest(source)
     if args.expect and args.expect.lower() != opt["source_hash"]:
-        raise FileExistsError("底模已变化")
+        raise FileExistsError("ベースモデルが変更されている")
     if opt.get("recipe"):
         path = absolute(args.recipe)
         opt["params"] = json_object(path)
         refs.append(str(path))
     if kind == "deform-check" and args.sheet:
         if not args.sheet.endswith(".png") or not 32 <= args.size <= 4096:
-            raise ValueError("请用 .png，并指定合理的分辨率")
+            raise ValueError(".png を使用し、適切な解像度を指定すること")
         if (folder / args.sheet).exists():
             raise FileExistsError(args.sheet)
     for name in ("donor", "reference", "baseline"):
@@ -260,7 +260,7 @@ def prepare(args, folder, absolute, leaf, digest):
             if not path.is_file():
                 raise FileNotFoundError(path)
             if path.suffix.lower() != ".blend":
-                raise ValueError("只接受 .blend")
+                raise ValueError(".blend のみ受付")
             opt[name] = str(path)
             refs.append(str(path))
     opt["ref"] = refs

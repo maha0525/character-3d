@@ -4,122 +4,112 @@
   <img src="./assets/readme/nyxie-logo.png" width="100" height="100" alt="character-3d">
 </p>
 
-<h1 align="center">character-3d</h1>
+<h1 align="center">character-3d（日本語版）</h1>
 
 <p align="center">
-  <strong>让 AI 助手用 Blender 把你的角色立绘做成可编辑的 3D 模型。</strong>
+  <strong>キャラクターの立ち絵をもとに、AI アシスタントが Blender で編集できる 3D モデルを作ります。</strong>
 </p>
 
 <p align="center">
-  <strong>中文</strong> · <a href="./README.en.md">English</a> · <a href="./README.ja.md">日本語</a> · <a href="./README.ko.md">한국어</a> | <a href="./SKILL.md">文档</a> | <a href="./CONTRIBUTING.md">贡献</a> | <a href="https://github.com/CheshireMew/character-3d/issues">反馈</a>
+  <strong>日本語</strong> · <a href="https://github.com/CheshireMew/character-3d/blob/main/README.md">中文 (Upstream)</a> · <a href="./README.en.md">English</a> · <a href="./README.ko.md">한국어</a> | <a href="./SKILL.md">スキル定義</a> | <a href="./CONTRIBUTING.md">貢献</a> | <a href="https://github.com/maha0525/character-3d/issues">フィードバック</a>
 </p>
 
 <p align="center">
-  <a href="https://x.com/0xCheshire" title="X"><img src="https://img.shields.io/badge/X-%400xCheshire-000000?logo=x&amp;logoColor=white" alt="X：@0xCheshire"></a>
-  <a href="https://t.me/CheshireBTC" title="Telegram"><img src="https://img.shields.io/badge/Telegram-CheshireBTC-26A5E4?logo=telegram&amp;logoColor=white" alt="Telegram：CheshireBTC"></a>
-  <a href="https://blog.blacknico.com/" title="Blog"><img src="https://img.shields.io/badge/Blog-blog.blacknico.com-2E7D32?logo=rss&amp;logoColor=white" alt="博客：blog.blacknico.com"></a>
-  <a href="https://blacknico.com/" title="Homepage"><img src="https://img.shields.io/badge/Home-blacknico.com-1F6FEB?logo=googlechrome&amp;logoColor=white" alt="个人主页：blacknico.com"></a>
-</p>
-
-<p align="center">
-  <a href="https://github.com/CheshireMew/character-3d/stargazers"><img src="https://img.shields.io/github/stars/CheshireMew/character-3d?style=flat" alt="GitHub Stars"></a>
-  <a href="https://github.com/CheshireMew/character-3d/forks"><img src="https://img.shields.io/github/forks/CheshireMew/character-3d?style=flat" alt="GitHub Forks"></a>
-  <a href="https://github.com/CheshireMew/character-3d/blob/main/LICENSE"><img src="https://img.shields.io/github/license/CheshireMew/character-3d?style=flat" alt="Repository License"></a>
+  <a href="https://github.com/maha0525/character-3d/stargazers"><img src="https://img.shields.io/github/stars/maha0525/character-3d?style=flat" alt="GitHub Stars"></a>
+  <a href="https://github.com/maha0525/character-3d/forks"><img src="https://img.shields.io/github/forks/maha0525/character-3d?style=flat" alt="GitHub Forks"></a>
+  <a href="https://github.com/maha0525/character-3d/blob/main/LICENSE"><img src="https://img.shields.io/github/license/maha0525/character-3d?style=flat" alt="Repository License"></a>
 </p>
 
 <!-- readme-header:end -->
 
-## 这个 Skill 能做什么？
+> [!NOTE]
+> このリポジトリは [CheshireMew/character-3d](https://github.com/CheshireMew/character-3d) の **日本語版フォーク** です。
+> AI アシスタントへ読み込ませた際に中国語が通常会話へ混入するのを防ぐため、`SKILL.md`、`agents/openai.yaml`、`references/` 配下の全リファレンス、`assets/TODO.md`、および `scripts/` 配下の CLI ヘルプ・エラーメッセージ・UI 文字列を日本語化しています（ライセンスは上流と同じ MPL-2.0）。
+> 作例 PDF（`examples/nyxie/nyxie-ai-modeling-guide.pdf`）および夜希モデル固有のプリセットデータのみ上流のまま保持しています。
 
-装好 `character-3d`，你就可以在对话里让 AI 助手制作或修改 3D 角色。把立绘发给它，或者告诉它已有模型的文件路径。助手会用你电脑上的 Blender 建模，给你看不同角度的渲染图。你可以看图提修改意见，也可以打开 `.blend` 文件自己接着改。
+## このスキルでできること
 
-| 你想做的事 | 它能帮你做什么 |
+`character-3d` は、AI アシスタントにインストールして使うキャラクターモデリング用のスキルです。立ち絵を添えて作りたいものを伝えると、アシスタントが手元のパソコンで Blender を動かし、制作したモデルをさまざまな角度から見せてくれます。画像を見ながらチャットで修正を頼むことも、受け取った `.blend` ファイルを自分で編集することもできます。
+
+| やりたいこと | 依頼できる作業 |
 | --- | --- |
-| 把立绘做成 3D 角色 | 从头建模或沿用你的底模，制作五官、服装和配饰，设置材质，交付 Blender 工程和建模脚本 |
-| 找出模型和原画的差别 | 把原画轮廓叠到同角度的模型渲染图上，标出比例、位置和形状的差异 |
-| 修改已有模型 | 只改你指定的部位，另存新版本，给你看同角度的前后对比图 |
-| 让角色动起来 | 调整骨骼和表情，制作眨眼、说话口型等动作，检查动作中有没有变形或穿模 |
-| 整理建模资料 | 给角色参考图加上简短标注，按需补充拆件图和装配说明，也可以做成带索引的 PDF |
+| 立ち絵を 3D モデルにする | 一から作ることも、手持ちの素体を使うこともできます。衣装や小物を作り、マテリアルを設定します。編集可能な Blender ファイルと制作スクリプトを受け取れます |
+| 原画との違いを確かめる | 同じ角度からレンダリングした画像に原画の輪郭を重ね、形や位置、比率のずれを示します |
+| 手持ちのモデルを直す | 顔立ち、髪型、衣装、配色などを調整し、別名で保存。同じ角度で修正前後を見比べられます |
+| キャラクターを動かす | ボーンや表情を調整し、まばたきや発話時の口の形を作成。動かしたときの形の崩れや衣装のめり込みも確認できます |
+| モデリング資料をまとめる | 参考画像に短い説明を加えます。必要に応じてパーツの分解図や組み立て方を補い、索引付きの PDF にもできます |
 
-### 建模实例 · 夜希 Nyxie
+### 制作例 · 夜希（Nyxie）
 
-<p align="center"><img src="./assets/readme/nyxie-art.png" width="30%" alt="夜希 Nyxie 原画"><img src="./assets/readme/nyxie-front.png" width="23%" alt="夜希的 Blender 模型正面"><img src="./assets/readme/nyxie-side.png" width="23%" alt="模型侧面"><img src="./assets/readme/nyxie-back.png" width="23%" alt="模型背面"></p>
+<p align="center"><img src="./assets/readme/nyxie-art.png" width="30%" alt="夜希（Nyxie）の原画"><img src="./assets/readme/nyxie-front.png" width="23%" alt="Blender モデルの正面"><img src="./assets/readme/nyxie-side.png" width="23%" alt="側面"><img src="./assets/readme/nyxie-back.png" width="23%" alt="背面"></p>
 
-左一是原画，右边是同一个 Blender 模型的正面、侧面和背面渲染图。
+左端が原画です。右の3枚は同じ Blender モデルを正面、側面、背面からレンダリングしたものです。
 
-## 怎么用？
+## 使い方
 
-选一个支持 Agent Skills、能看图、读写本地文件和运行命令的 AI 助手。建模需要 Python 3 和 Blender。只整理参考图和说明可以跳过 Blender，需要导出 PDF 时再按[工具说明](references/tools.md)安装相关依赖。
+Agent Skills に対応し、画像の読み取り、ローカルファイルの操作、コマンド実行ができる AI アシスタントを使います。モデリングには Python 3 と Blender が必要です。資料の整理だけなら Blender は不要です。PDF を出力するときだけ[設定手順](references/tools.md)に沿って必要なライブラリをインストールしてください。
 
-### 1. 安装 Skill
+### 1. スキルをインストールする
 
-在装有 Node.js 的电脑上打开终端，运行下面的命令，按提示选择你的 AI 助手。
+Node.js が入っているパソコンでターミナルを開き、次のコマンドを実行して使うアシスタントを選びます。
 
 ```sh
-npx skills add CheshireMew/character-3d
+npx skills add maha0525/character-3d
 ```
 
-### 2. 从一张立绘准备参考图
+### 2. 立ち絵1枚から参考画像をそろえる
 
-把立绘发给助手，已有的侧面图、背面图也可以一起发。先选定一张正面图，再补缺少的角度。原画看不到的地方可以先标为推测。
+立ち絵をチャットに添付します。側面図や背面図があれば一緒に送ります。基準にする正面図を1枚決め、足りない角度を補います。原画に写っていない部分は推測だとわかるようにしておきます。
 
-> 用 $character-3d 根据这张立绘补齐全身正面、侧面和背面，再按同一张正面图补头部各个角度。保留原画的眼神、发型和服装，先把参考图给我看。
+> $character-3d でこの立ち絵をもとに全身の正面図、側面図、背面図をそろえてください。同じ正面図を基準に、頭部もいくつかの角度から描いてください。原画の目つき、髪型、衣装を保ち、まず参考画像を見せてください。
 
-### 3. 选一条建模路线
+### 3. モデルの作り方を選ぶ
 
-#### A. 从零开始建模
+#### A. 一からモデリングする
 
-建议先[给自己的角色做一份 AI 建模指导手册](#怎样给自己的角色做-ai-建模指导手册)，也可以直接用参考图开工。助手会在 Blender 里先定全身比例，再做脸、头发、服装和材质。如果想复用现成的身体或头部，也可以让助手从[底模库](references/bases.md)里挑选。
+[自分のキャラクター用の AI モデリングガイド](#自分のキャラクター用の-ai-モデリングガイドの作り方)を作っておくと便利です。参考画像だけでも始められます。アシスタントは Blender で全身の比率を決めてから、顔、髪、衣装を作り、マテリアルを設定します。体や頭部を流用したい場合は、[素体ライブラリ](references/bases.md)から選んでもらうこともできます。
 
-> 用 $character-3d 按我的角色手册和参考图从零建模。先给我看全身灰模和头部正侧面，最后交付可编辑的 Blender 工程和渲染图。
+> $character-3d で私のキャラクター用のガイドと参考画像をもとに一からモデリングしてください。まず全身のグレーモデルと頭部の正面・側面を見せてください。最後に編集できる Blender ファイルとレンダリング画像を渡してください。
 
-#### B. 先用 AI 生成模型，再交给助手精修
+#### B. AI でモデルを生成し、仕上げをアシスタントに頼む
 
-可以试试[腾讯混元 3D 创作引擎](https://3d.hunyuan.tencent.com/)，网页版目前[每天可免费生成 5 次](https://developer.cloud.tencent.com/techpedia/2779)，实际额度以网站显示为准。也可以用其他 AI 3D 建模网站。
+例えば [Tencent Hunyuan 3D](https://3d.hunyuan.tencent.com/) の Web 版では、現在[1日5回まで無料で生成](https://developer.cloud.tencent.com/techpedia/2779)できます。利用可能な回数はサイトでご確認ください。ほかの 3D 生成サービスも使えます。
 
-1. **生成模型。** 在网站上传立绘或多角度参考图，生成角色模型，选出比例和轮廓最接近原画的一版。
-2. **拆件并导出。** 把头发、身体、衣服和配饰等拆成可以单独编辑的部件，导出模型（如 GLB 或 FBX），保留配套贴图。
-3. **交给助手精修。** 把拆件模型、贴图和原画的文件路径发给助手。有[自己角色的手册](#怎样给自己的角色做-ai-建模指导手册)就一起附上。助手会跳过选底模，直接对照原画和手册修正这版模型的造型和材质。
+1. **モデルを生成する。** 立ち絵や複数の角度から描いた参考画像をアップロードし、原画に最も近い体型とシルエットのモデルを選びます。
+2. **パーツに分けて書き出す。** 髪、体、衣装、小物などを個別に編集できるように分け、GLB や FBX などで書き出します。付属のテクスチャも保存します。
+3. **仕上げを頼む。** パーツ分けしたモデル、テクスチャ、原画のファイルパスを伝えます。[自分のキャラクター用のガイド](#自分のキャラクター用の-ai-モデリングガイドの作り方)があれば一緒に渡します。アシスタントは素体選びを省き、受け取ったモデルの形やマテリアルを原画やガイドに合わせて調整します。
 
-> 用 $character-3d 精修这个拆件模型。按原画调整眼神和刘海，保留身体比例和服装。另存一版，把原画和同角度的渲染图放在一起给我看。
+> $character-3d でこのパーツ分け済みのモデルを仕上げてください。体型と衣装はそのままに、目つきと前髪を原画に近づけてください。別名で保存し、原画と同じ角度のレンダリング画像を並べて見せてください。
 
-手里已经有模型的话，可以直接交给助手，说明要改哪里、要保留什么。[AI 生成模型的精修方法](references/generated-models.md)适用于整模和拆件。比如清除头发上的脏斑时可以保留原有造型，修整衣摆锯齿时也能保留褶皱和花边。
+すでにモデルがある場合は、そのままアシスタントに渡して、直したい部分と残したい部分を伝えてください。[AI 生成モデルの仕上げ方](references/generated-models.md)は一体型とパーツ分け済みの両方に対応しています。髪型を保ちながら色むらを消す方法や、ひだやレースを残して裾のギザギザを整える方法を紹介しています。
 
-## 怎样给自己的角色做 AI 建模指导手册？
+## 自分のキャラクター用の AI モデリングガイドの作り方
 
-建议用**自己角色的原画和参考图**做一份简短手册。每张图旁写一两句，指出让人一眼就能认出角色的特征，以及建模时容易做错的地方。手册对两条路线都有帮助，按需制作即可，无需排成 PDF。
+**自分のキャラクターの原画や参考画像**を使い、ひと目でそのキャラクターだとわかる特徴や、作るときに間違えやすい部分を各画像に一、二文で書き添えます。どちらの方法でもガイドは任意です。画像とメモだけで使えるので、PDF にまとめる必要はありません。
 
-| 内容 | 选什么图 | 图旁写什么 |
+| 項目 | 選ぶ画像 | 書き添えること |
 | --- | --- | --- |
-| 整体造型 | 原画、全身正侧背 | 以哪张正面为准，头身比例、轮廓和主色有什么特点 |
-| 脸和神态 | 正脸和能看清五官的斜面特写 | 哪些特征一定要保留，例如眼尾微挑、上眼睑遮住一部分虹膜 |
-| 发型和独有特征 | 能看清刘海、后发、兽耳或其他特征的角度 | 分缝在哪边、发梢到哪里、哪些部分互相遮挡 |
-| 服装和配饰 | 衣装局部，必要时加一张分层图 | 哪些部件要分开、谁盖住谁、接在哪里，颜色和材质有什么区别 |
+| 全体のデザイン | 原画と全身の正面図、側面図、背面図 | 基準にする正面図、頭身、シルエット、主な色 |
+| 顔立ちと表情 | 正面と斜め前から見た顔のアップ | 少し上がった目尻や、上まぶたが虹彩にかかる具合など、必ず残したい特徴 |
+| 髪型や独自の特徴 | 前髪、後ろ髪、獣耳などがよく見える角度の絵 | 分け目の位置、毛先の長さ、どの部分が何を隠すか |
+| 衣装と小物 | 各部の拡大図、必要に応じて重ね着の順序がわかる図 | 分けておくパーツ、重なる順序、取り付け位置、色や素材の違い |
 
-这些内容可以按角色增减。给机甲做手册，可以把发型换成头盔，画清面甲怎样开合。角色穿着不对称的披风，放上正背面图，写一句“披风扣在角色自己的左肩，背面盖住腰带”就够了。AI 补图中推测的细节要标明。已有模型时，还可以附同角度截图，圈出想改的地方。
+キャラクターに合う項目を選んでください。例えばメカなら、髪型の項目をヘルメットに変えて、顔を覆う装甲の開閉を図で示します。左右非対称のマントなら、正面図と背面図に「本人の左肩で留め、背中側はベルトを覆う」と添えます。AI で補った画像には、推測した部分を明記します。すでにモデルがあれば、同じ角度の画像で直したい箇所を丸で囲むと伝わります。
 
-也可以把这一步交给助手。
+ガイド作りをアシスタントに頼むこともできます。
 
-> 用 $character-3d 根据我的立绘和三视图做一份简短的 AI 建模指导手册。挑出最能体现角色特点的几张图，标出要保留的比例和神态、容易做错的部件关系。把看不到、只能推测的地方单独注明。
+> $character-3d で私の立ち絵と三面図から短い AI モデリングガイドを作ってください。キャラクターの特徴が伝わる画像を選び、残したい体の比率や表情、間違えやすいパーツの重なりや取り付け方を書き添えてください。推測した部分は明記してください。
 
-[《夜希 Nyxie AI 建模指导手册》](./examples/nyxie/nyxie-ai-modeling-guide.pdf)仅作案例。它收录了这个角色多轮返修和动作测试的细节，你的手册无需照搬它的目录或篇幅。[下载 PDF（中文，129 页，约 35 MB）](https://github.com/CheshireMew/character-3d/raw/refs/heads/main/examples/nyxie/nyxie-ai-modeling-guide.pdf) · [图位索引](./examples/nyxie/nyxie-ai-modeling-guide.index.json)
+[『夜希 Nyxie AI モデリングガイド』](./examples/nyxie/nyxie-ai-modeling-guide.pdf)は作例です。夜希の修正過程や動作テストも含むため、同じ章立てや分量にする必要はありません。[PDF をダウンロード（中国語作例、129ページ、約35 MB）](https://github.com/maha0525/character-3d/raw/refs/heads/main/examples/nyxie/nyxie-ai-modeling-guide.pdf) · [図版索引](./examples/nyxie/nyxie-ai-modeling-guide.index.json)
 
-## 详细文档
+## 詳しい手順
 
-[头脸与身体构形](references/modeling.md) · [头发分区与精修](references/hair.md) · [AI 生成模型精修](references/generated-models.md)
+[頭部と体のモデリング](references/modeling.md) · [髪のブロック分けと調整](references/hair.md) · [AI 生成モデルの仕上げ](references/generated-models.md)
 
-[工具安装与配置](references/tools.md) · [底模下载与适配](references/bases.md) · [原画与模型对比](references/alignment.md) · [制作建模指导手册](references/model-guide.md) · [表情与动作](references/motion.md) · [公开建模教程](references/tutorials.md)
+[ツールの設定](references/tools.md) · [素体の入手と調整](references/bases.md) · [原画との比較](references/alignment.md) · [モデリングガイドの作成](references/model-guide.md) · [表情とアニメーション](references/motion.md) · [公開チュートリアル](references/tutorials.md)
 
-[身体校形与换装检查](references/body.md) · [脸型和眼神返修](references/face-revision.md) · [动作与出镜](references/performance.md)
+[体型の調整と衣装の確認](references/body.md) · [輪郭とまなざしの修正](references/face-revision.md) · [動きと映像出演](references/performance.md)
 
-## Star History
+## ライセンスと素材
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/CheshireMew/character-3d/star-history/star-history-dark.svg">
-  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/CheshireMew/character-3d/star-history/star-history.svg">
-  <img alt="character-3d 的 GitHub 星标增长趋势" src="https://raw.githubusercontent.com/CheshireMew/character-3d/star-history/star-history.svg">
-</picture>
-
-## 许可与素材
-
-本仓库的 Skill、脚本和配套文档采用 [MPL-2.0](LICENSE)。夜希的角色设计、原画、渲染图和示例手册仅用于项目展示，不在该许可范围内。仓库不含角色工程、源模型或贴图。第三方素材的来源见[底模清单](references/bases.json)，使用前请核对各自的授权。
+スキル、スクリプト、付属文書には [MPL-2.0](LICENSE) を適用します（原著作：[CheshireMew/character-3d](https://github.com/CheshireMew/character-3d)、Copyright (c) 2026 CheshireMew）。夜希のキャラクターデザイン、原画、レンダリング画像、サンプルのガイドは作例として掲載しており、このライセンスの対象外です。キャラクターのプロジェクト、元のモデル、テクスチャは同梱していません。[素体の一覧](references/bases.json)には入手先と読み込み設定を記載しています。第三者の素材を使う際は、それぞれの利用条件を確認してください。

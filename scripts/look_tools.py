@@ -7,7 +7,7 @@ from mathutils import Vector
 def cel(name, colors, *, rim=(.12,.1,.08,1), cutoff=.45, albedo=None):
     """Two-tone, scene-lit Eevee look with optional texture and a grazing highlight."""
     if not 0<cutoff<1 or len(colors)!=2:
-        raise ValueError("请指定两档线性 RGBA 和分界点")
+        raise ValueError("2段階のリニア RGBA と境界値を指定")
     mat = bpy.data.materials.new(name)
     mat.use_nodes = True
     nodes,link = mat.node_tree.nodes,mat.node_tree.links.new
@@ -48,7 +48,7 @@ def cel(name, colors, *, rim=(.12,.1,.08,1), cutoff=.45, albedo=None):
 
 def outline(ob, thickness, color=(.015,.01,.025,1)):
     if thickness<=0 or len(ob.material_slots)!=1 or ob.data.users>1:
-        raise ValueError("反壳描边需要独立单材质网格和正厚度")
+        raise ValueError("背面法線反転アウトラインには独立した単一マテリアルメッシュと正の厚みが必要")
     m = bpy.data.materials.new(ob.name+" Ink")
     m.use_nodes,m.use_backface_culling = True,True
     e = m.node_tree.nodes.new("ShaderNodeEmission")
@@ -65,7 +65,7 @@ def hair_atlas(name, *, seed, tiles=4, size=(1024,1024), strands=48, color=(.24,
     """Analytic strand masks. V=0 is the root, the transparent side gutters stay empty."""
     w,h = size
     if tiles<1 or w%tiles or w//tiles<16 or h<16 or strands<1:
-        raise ValueError("图宽需要均分为有效的发束列")
+        raise ValueError("画像幅は有効な髪束列数で均等に割り切れる必要がある")
     rng = np.random.default_rng(seed)
     tile = w//tiles
     u = (np.arange(tile,dtype=np.float32)[None,:]+.5)/tile
@@ -101,7 +101,7 @@ def guides(ob):
     if ob.type=="CURVE":
         return [[ob.matrix_world@p.co.xyz for p in (s.bezier_points if s.type=="BEZIER" else s.points)]
                 for s in ob.data.splines]
-    raise ValueError("需要 CURVES 或 CURVE")
+    raise ValueError("CURVES または CURVE が必要")
 
 
 def cards(name, paths, atlas, *, width, normal=(0,-1,0), stride=1, segments=None, seed=0):
@@ -110,7 +110,7 @@ def cards(name, paths, atlas, *, width, normal=(0,-1,0), stride=1, segments=None
     verts,faces,uvs = [],[],[]
     tiles = int(atlas["tiles"])
     if width<=0 or stride<1 or (segments is not None and segments<1):
-        raise ValueError("无效的发片参数")
+        raise ValueError("無効な髪板パラメータ")
     for n,path in enumerate(paths):
         tile = int(rng.integers(tiles))
         if n%stride:
@@ -118,7 +118,7 @@ def cards(name, paths, atlas, *, width, normal=(0,-1,0), stride=1, segments=None
         points = np.asarray(path,dtype=float)
         d = np.r_[0,np.cumsum(np.linalg.norm(np.diff(points,axis=0),axis=1))]
         if len(points)<2 or np.any(np.diff(d)<=1e-8):
-            raise ValueError(f"发束 {n} 存在重合点或点数不足")
+            raise ValueError(f"髪束 {n} に重複点があるか点数が不足")
         d /= d[-1]
         if segments:
             t = np.linspace(0,1,segments+1)
@@ -138,7 +138,7 @@ def cards(name, paths, atlas, *, width, normal=(0,-1,0), stride=1, segments=None
             if j:
                 faces.append((index-2,index-1,index+1,index))
     if not faces:
-        raise ValueError("没有发片")
+        raise ValueError("髪板が生成されていない")
     mesh = bpy.data.meshes.new(name)
     mesh.from_pydata(verts,[],faces)
     mesh.update()

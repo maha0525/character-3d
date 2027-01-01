@@ -12,11 +12,11 @@ from .binding import paths
 def state(ctx):
     sc = ctx.scene
     if "HairLab.document" not in sc:
-        raise ValueError("请打开 HairLab 生成的工程")
+        raise ValueError("HairLab が生成したプロジェクトを開くこと")
     doc = bpy.data.texts.get(sc["HairLab.document"])
     root = sc.collection.children.get(sc.get("HairLab.collection",""))
     if not doc or not root:
-        raise ValueError("当前场景未包含可重建的参数发型")
+        raise ValueError("現在のシーンに再構築可能なパラメトリックヘアがない")
     return doc,root,json.loads(doc.as_string())
 
 
@@ -26,7 +26,7 @@ def rebuild(ctx,doc,root,spec,previous=None):
     sc = ctx.scene
     only = json.loads(sc["HairLab.only"])
     if only and not set(only)<=set(design.locks):
-        raise ValueError("修改后的设计缺少部分输出发束")
+        raise ValueError("修正後のデザインに出力対象の一部の髪束が欠けている")
     reuse={}
     if previous is not None and previous.cfg==design.cfg:
         changed=set(design.changes_from(previous))
@@ -51,16 +51,16 @@ def rebuild(ctx,doc,root,spec,previous=None):
 
 
 class HairSettings(bpy.types.PropertyGroup):
-    key: StringProperty(name="发束 ID")
-    width: FloatProperty(name="宽度倍率",default=1,min=.01,max=20)
-    depth: FloatProperty(name="厚度倍率",default=1,min=.01,max=20)
-    roll: FloatProperty(name="扭转 °",min=-360,max=360)
-    shift: FloatVectorProperty(name="发尾偏移 mm",size=3,subtype="XYZ",precision=2)
-    limit: FloatProperty(name="最大移动 mm",min=.01,max=100,default=1)
-    start: FloatProperty(name="起点",min=0,max=1,default=0)
-    end: FloatProperty(name="终点",min=0,max=1,default=1)
-    keep: BoolProperty(name="保持平均长度",default=True)
-    view: EnumProperty(name="固定视图",items=[("front","正面",""),("side","侧面",""),("top","顶部","")])
+    key: StringProperty(name="髪束 ID")
+    width: FloatProperty(name="幅倍率",default=1,min=.01,max=20)
+    depth: FloatProperty(name="厚み倍率",default=1,min=.01,max=20)
+    roll: FloatProperty(name="ねじれ °",min=-360,max=360)
+    shift: FloatVectorProperty(name="毛先オフセット mm",size=3,subtype="XYZ",precision=2)
+    limit: FloatProperty(name="最大移動 mm",min=.01,max=100,default=1)
+    start: FloatProperty(name="始点",min=0,max=1,default=0)
+    end: FloatProperty(name="終点",min=0,max=1,default=1)
+    keep: BoolProperty(name="平均長を維持",default=True)
+    view: EnumProperty(name="固定ビュー",items=[("front","正面",""),("side","側面",""),("top","上面","")])
     status: StringProperty()
 
 
@@ -80,14 +80,14 @@ class HAIRLAB_OT_action(bpy.types.Operator):
                 if obj and obj.name in root.all_objects and obj.get("hair_id"):
                     key=obj["hair_id"]
                 if not key:
-                    raise ValueError("请选中发束或输入 ID")
+                    raise ValueError("髪束を選択するか ID を入力すること")
                 opts.key=key
             if self.mode=="rebuild":
                 result=rebuild(ctx,doc,root,spec)
-                opts.status=f"已重建 {len(result.locks)} 束"
+                opts.status=f"{len(result.locks)} 束を再構築した"
                 return {"FINISHED"}
             if not key or not any(o.get("hair_id")==key for o in root.all_objects):
-                raise ValueError(f"找不到发束 {key}")
+                raise ValueError(f"髪束が見つからない: {key}")
             if self.mode in ("solo","show"):
                 for ob in root.all_objects:
                     if ob.get("hair_part")!="guide":
@@ -103,7 +103,7 @@ class HAIRLAB_OT_action(bpy.types.Operator):
                 ctx.view_layer.objects.active=guide
                 if ctx.space_data and ctx.space_data.type=="VIEW_3D":
                     ctx.space_data.overlay.show_overlays=True
-                opts.status="编辑导向线，返回物体模式后读取"
+                opts.status="ガイドラインを編集し、オブジェクトモードに戻って読み込むこと"
                 return {"FINISHED"}
             if self.mode=="read":
                 design=Design(spec)
@@ -126,7 +126,7 @@ class HAIRLAB_OT_action(bpy.types.Operator):
                     current=previous.locks[key]
                     rows=paths(guide)[0]
                     if len(rows)<8:
-                        raise ValueError("导向线需要至少八个点")
+                        raise ValueError("ガイドラインには8点以上が必要")
                     import numpy as np
                     profile=np.column_stack((arc(current.points),current.profile))
                     spec["locks"][key]=dict(group=current.group,points=rows.tolist(),
@@ -134,10 +134,10 @@ class HAIRLAB_OT_action(bpy.types.Operator):
                         tip="point" if current.profile[-1,0]==0 else "flat")
                     spec["solves"]=[op for op in spec["solves"] if op["lock"]!=key]
                 else:
-                    raise ValueError("未知操作")
+                    raise ValueError("未知の操作")
                 result=rebuild(ctx,doc,root,spec,previous)
                 data=result.metrics[key]
-            opts.status=f"{key}   {data['length_mm']:.1f} mm   最大折角 {data['peak_deg']['3d']['worst']:.1f}°"
+            opts.status=f"{key}   {data['length_mm']:.1f} mm   最大折れ角 {data['peak_deg']['3d']['worst']:.1f}°"
         except Exception as e:
             self.report({"ERROR"},str(e))
             return {"CANCELLED"}
@@ -145,7 +145,7 @@ class HAIRLAB_OT_action(bpy.types.Operator):
 
 
 class HAIRLAB_PT_panel(bpy.types.Panel):
-    bl_label="发束设计"
+    bl_label="髪束デザイン"
     bl_idname="HAIRLAB_PT_panel"
     bl_space_type="VIEW_3D"
     bl_region_type="UI"
@@ -156,26 +156,26 @@ class HAIRLAB_PT_panel(bpy.types.Panel):
         ui=self.layout
         opts=sc.hairlab
         if "HairLab.collection" not in sc or sc.get("HairLab.bound"):
-            ui.label(text="请打开由配方生成的发型")
+            ui.label(text="レシピから生成したヘアを開くこと")
             return
         if ctx.mode!="OBJECT":
-            ui.label(text="请返回物体模式应用修改")
+            ui.label(text="オブジェクトモードに戻って変更を適用すること")
             return
         def button(row,title,cmd):
             row.operator("hairlab.action",text=title).mode=cmd
         ui.prop(opts,"key")
-        button(ui,"读取选中发束","read")
+        button(ui,"選択髪束を読み込み","read")
         row=ui.row(align=True)
-        button(row,"单独显示","solo")
-        button(row,"显示全部","show")
+        button(row,"単独表示","solo")
+        button(row,"すべて表示","show")
         ui.separator()
         for key in ("width","depth","roll","shift"):
             ui.prop(opts,key)
-        button(ui,"更新造型","edit")
+        button(ui,"形状を更新","edit")
         ui.separator()
         row=ui.row(align=True)
-        button(row,"选中导向线","guide")
-        button(row,"转为独立路径","capture")
+        button(row,"ガイドラインを選択","guide")
+        button(row,"独立パスへ変換","capture")
         ui.separator()
         ui.prop(opts,"view")
         row=ui.row(align=True)
@@ -183,11 +183,11 @@ class HAIRLAB_PT_panel(bpy.types.Panel):
         row.prop(opts,"end")
         ui.prop(opts,"limit")
         ui.prop(opts,"keep")
-        button(ui,"求解局部平滑","solve")
+        button(ui,"局所スムージングを実行","solve")
         if opts.status:
             ui.label(text=opts.status)
         ui.separator()
-        button(ui,"按内嵌 JSON 重建","rebuild")
+        button(ui,"埋め込み JSON から再構築","rebuild")
 
 
 classes=(HairSettings,HAIRLAB_OT_action,HAIRLAB_PT_panel)

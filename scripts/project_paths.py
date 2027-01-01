@@ -9,7 +9,7 @@ LIBRARY = ROOT / "assets" / "bases"
 
 def leaf(name):
     if not re.fullmatch(r"[\w-][\w.-]*", name) or name.endswith("."):
-        raise ValueError("请用单个项目名或文件名，不带目录")
+        raise ValueError("ディレクトリを含まない単一のプロジェクト名またはファイル名を指定すること")
     return name
 
 

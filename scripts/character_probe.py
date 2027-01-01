@@ -34,14 +34,14 @@ def resolve_hit_local(mesh, hit):
     """
     index = hit["triangle"]
     if not 0 <= index < len(mesh.loop_triangles):
-        raise ValueError("找不到标注的求值三角面，请重新定位")
+        raise ValueError("指定された評価済み三角面が見つからないため、再特定すること")
     tri = mesh.loop_triangles[index]
     if tri.polygon_index != hit["face"] or list(tri.vertices) != hit["triangle_vertices"]:
-        raise ValueError("标注所在面的顶点或顺序已改变，请重新定位")
+        raise ValueError("指定面の頂点または順序が変化しているため、再特定すること")
     weights = np.asarray(hit["barycentric"], dtype=float)
     if (weights.shape != (3,) or not np.isfinite(weights).all()
             or weights.min() < -1e-7 or abs(weights.sum() - 1) > 1e-7):
-        raise ValueError("标注的三角面权重无效")
+        raise ValueError("指定された三角面の重心ウェイトが無効")
     return sum((mesh.vertices[v].co * float(w) for v, w in zip(tri.vertices, weights)),
                Vector((0, 0, 0)))
 
@@ -50,7 +50,7 @@ def probe(scene, pixel, kinds):
     graph, camera, frame, perspective, w, h = view(scene)
     x, y = pixel
     if not 0 <= x < w or not 0 <= y < h:
-        raise ValueError(f"像素越界，宽高为 {w} × {h}，从左上角 (0,0) 起")
+        raise ValueError(f"ピクセル座標が範囲外。幅×高さは {w} × {h}（左上 (0,0) 起点）")
     xy = frame[:,:2]
     px, py = xy.min(0) + np.ptp(xy, axis=0)*[(x+.5)/w, 1-(y+.5)/h]
     world = camera.matrix_world.normalized()

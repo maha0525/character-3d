@@ -30,15 +30,23 @@ def build(book, root):
     pages = book['pages']
     numbers = {p['id']: i for i, p in enumerate(pages, 2)}
     if len(numbers) != len(pages) or not pages or 'cover' in numbers:
-        raise ValueError('至少需要一页正文。每页 id 唯一，cover 留作封面。')
+        raise ValueError('本文ページが1ページ以上必要。各ページの id は一意とし、cover は表紙用に予約。')
     sections = OrderedDict()
     for page in pages:
         sections.setdefault(page['section'], page['id'])
     home = pages[0]['id']
     fonts = Path(os.environ.get('WINDIR', 'C:/Windows')) / 'Fonts'
-    for name, default in [('regular', 'msyh.ttc'), ('bold', 'msyhbd.ttc')]:
+    defaults = [
+        ('regular', ('YuGothR.ttc', 'meiryo.ttc', 'msgothic.ttc', 'msyh.ttc')),
+        ('bold', ('YuGothB.ttc', 'meiryob.ttc', 'msyhbd.ttc')),
+    ]
+    for name, candidates in defaults:
         font = book.get('fonts', {}).get(name)
-        pdfmetrics.registerFont(TTFont(name, str(root / font if font else fonts / default)))
+        if font:
+            font_path = root / font
+        else:
+            font_path = next((fonts / f for f in candidates if (fonts / f).exists()), fonts / candidates[-1])
+        pdfmetrics.registerFont(TTFont(name, str(font_path)))
     rl_config.useA85 = 0
     data = BytesIO()
     c = Canvas(data, pagesize=(W, H), pageCompression=1)
@@ -46,7 +54,7 @@ def build(book, root):
 
     def label(x, y, s, width, size=13, color=INK, font='bold', right=False):
         if pdfmetrics.stringWidth(s, font, size) > width:
-            raise ValueError(f'{key} 标题过长，请缩短文字或调整版式：{s}')
+            raise ValueError(f'{key} のタイトルが長すぎる。文言を短縮するかレイアウトを調整すること: {s}')
         c.setFillColor(color)
         c.setFont(font, size)
         (c.drawRightString if right else c.drawString)(x, H-y, s)
@@ -78,7 +86,7 @@ def build(book, root):
         iw, ih = dimensions(file)
         l, t, r, b = fig.get('crop', [0, 0, iw, ih])
         if not (0 <= l < r <= iw and 0 <= t < b <= ih):
-            raise ValueError(f'{key} 裁框超出原图：{file}')
+            raise ValueError(f'{key} のトリミング範囲が元画像を超えている: {file}')
         return file, iw, ih, l, t, r-l, b-t
 
     def picture(view, x, y, w, h):
@@ -127,7 +135,7 @@ def build(book, root):
             lines = (len(sections)+1)//2
             end -= 60 + lines*22
             line(end+12)
-            label(M, end+39, '部件图录', WIDTH, 15)
+            label(M, end+39, 'パーツ図録', WIDTH, 15)
             for i, (name, dest) in enumerate(sections.items()):
                 x, top = M+(i//lines)*272, end+64+(i%lines)*22
                 label(x, top, f'{numbers[dest]:02}', 30, 12, ACCENT)
@@ -137,17 +145,17 @@ def build(book, root):
         rows = page['rows']
         weights = [row.get('weight', 1) for row in rows]
         if not rows or min(weights) <= 0:
-            raise ValueError(f'{key} 需要图组，weight 必须大于零')
+            raise ValueError(f'{key} には画像グループが必要で、weight は 0 より大きい必要がある')
         # Keep captions beside their pictures, even when a wide strip is shorter
         # than its allocated row. Put extra space between groups instead.
         layout = []
         for i, row in enumerate(rows):
             figures = row['figures']
             if not figures or not all(f.get('caption', '').strip() for f in figures):
-                raise ValueError(f'{key} 第 {i+1} 组缺图或图注')
+                raise ValueError(f'{key} の第 {i+1} グループに画像またはキャプションが不足')
             width = (WIDTH+16)/len(figures)-16
             if width < 80:
-                raise ValueError(f'{key} 第 {i+1} 组列数过多')
+                raise ValueError(f'{key} の第 {i+1} グループの列数が多すぎる')
             views = [frame(fig) for fig in figures]
             captions = [paragraph(fig['caption'], width) for fig in figures]
             fixed = (25 if row.get('label') else 0)+max(p.height for p in captions)+9
@@ -166,7 +174,7 @@ def build(book, root):
         y += gap
         for i, (row, (views, captions, width, fixed, _), height) in enumerate(zip(rows, layout, heights)):
             if height < 80:
-                raise ValueError(f'{key} 第 {i+1} 组空间不足，请调行高或拆页')
+                raise ValueError(f'{key} の第 {i+1} グループのスペース不足。行高を調整するかページ分割すること')
             if i:
                 line(y-13-gap/2)
             stop = y+fixed+height
@@ -181,7 +189,7 @@ def build(book, root):
 
         line(853)
         if key != home:
-            label(M, 878, '返回图录', 100, 11, ACCENT, 'regular')
+            label(M, 878, '図録へ戻る', 100, 11, ACCENT, 'regular')
             jump(home, M, 856, 85, 33)
         label(W-M, 878, f'{number:02} / {len(pages)+1:02}', 115, 12, TEXT, right=True)
         c.showPage()
@@ -189,20 +197,20 @@ def build(book, root):
 
     pdf = PdfReader(data)
     if len(pdf.pages) != len(pages)+1 or len(pdf.outline) != len(pdf.pages):
-        raise ValueError('页数和书签数不一致')
+        raise ValueError('ページ数とブックマーク数が一致しない')
     for i, (page, entry) in enumerate(zip(pdf.pages, pdf.outline)):
         links = [pdf.get_page_number(a.get_object()['/Dest'][0].get_object())+1
                  for a in page.get('/Annots', []) if '/Dest' in a.get_object()]
         wanted = [numbers[d] for d in sections.values()] if i == 1 else [2]
         if pdf.get_destination_page_number(entry) != i or links != wanted:
-            raise ValueError(f'第 {i+1} 页书签或跳转目标错误')
+            raise ValueError(f'{i+1} ページ目のブックマークまたはリンク先が不正')
     return data.getvalue()
 
 
 if __name__ == '__main__':
     book = json.loads((ROOT/'book.json').read_text(encoding='utf-8-sig'))
     result = build(book, ROOT)
-    out = ROOT/'dist'/book.get('output', 'AI 建模指导手册.pdf')
+    out = ROOT/'dist'/book.get('output', 'AI モデリングガイド.pdf')
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_bytes(result)
     saved = write_index(out, out.with_suffix('.index.json'), book=book, replace=True)

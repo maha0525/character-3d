@@ -11,7 +11,7 @@ def active(ob, others=()):
     view = bpy.context.view_layer
     previous,selection = view.objects.active,list(bpy.context.selected_objects)
     if bpy.context.mode!="OBJECT":
-        raise ValueError("需要物体模式")
+        raise ValueError("オブジェクトモードが必要")
     def select(target, objects):
         for o in list(bpy.context.selected_objects):
             o.select_set(False)
@@ -44,19 +44,19 @@ def sculpt_copy(source, mode="MULTIRES", *, levels=2, voxel=None):
         elif mode=="VOXEL" and voxel and voxel>0:
             data.remesh_voxel_size = voxel
             if "FINISHED" not in bpy.ops.object.voxel_remesh():
-                raise RuntimeError("体素重构失败")
+                raise RuntimeError("ボクセルリメッシュに失敗")
         elif mode=="DYNTOPO":
             bpy.ops.object.mode_set(mode="SCULPT")
             if not ob.use_dynamic_topology_sculpting:
                 bpy.ops.sculpt.dynamic_topology_toggle()
         else:
-            raise ValueError("选择 MULTIRES、DYNTOPO 或指定正 voxel 的 VOXEL")
+            raise ValueError("MULTIRES、DYNTOPO、または正の voxel を指定した VOXEL を選択すること")
     return ob
 
 
 def conform(low, high, *, offset=0, group=""):
     if low==high or (group and group not in low.vertex_groups):
-        raise ValueError("请检查投射目标和蒙版")
+        raise ValueError("投影ターゲットとマスクを確認すること")
     m = low.modifiers.new("Retopo fit","SHRINKWRAP")
     m.target,m.vertex_group,m.offset = high,group,offset
     m.wrap_method,m.wrap_mode = "NEAREST_SURFACEPOINT","ABOVE_SURFACE"
@@ -79,7 +79,7 @@ def pack_channels(name, red, green, blue, alpha=1.):
     channels = (red,green,blue,alpha)
     sizes = {tuple(c[0].size) for c in channels if isinstance(c,tuple)}
     if len(sizes)!=1 or 0 in next(iter(sizes)):
-        raise ValueError("需要至少一张图，且所有通道尺寸相同")
+        raise ValueError("最低1枚の画像が必要で、全チャンネルのサイズが一致すること")
     size = sizes.pop()
     pixels = np.empty((size[0]*size[1],4),np.float32)
     for i,c in enumerate(channels):
@@ -91,21 +91,21 @@ def pack_channels(name, red, green, blue, alpha=1.):
         else:
             pixels[:,i] = c
     if not np.isfinite(pixels).all() or pixels.min()<0 or pixels.max()>1:
-        raise ValueError("打包通道必须在 0 到 1 内")
+        raise ValueError("パック対象チャンネルは 0〜1 の範囲であること")
     return _image(name,size,pixels)
 
 
 def bake(low, sources, *, size, kind, margin=8, cage=None, extrusion=0., distance=0., samples=8):
     """Bake to an embedded data image, restoring the original slots, selection and render engine."""
     if not sources or low in sources or kind not in ("NORMAL","AO") or not low.data.uv_layers.active:
-        raise ValueError("需要独立高模、低模 UV 和 NORMAL 或 AO")
+        raise ValueError("独立したハイポリ・ローポリ UV・NORMAL または AO が必要")
     if min(size)<=margin*2 or min(margin,extrusion,distance)<0 or samples<1:
-        raise ValueError("无效烘焙设置")
+        raise ValueError("無効なベイク設定")
     if low.data.users>1:
-        raise ValueError("烘焙目标须为独立网格")
+        raise ValueError("ベイク対象は独立したメッシュであること")
     if cage and (len(cage.data.vertices)!=len(low.data.vertices) or
                  [p.vertices[:] for p in cage.data.polygons]!=[p.vertices[:] for p in low.data.polygons]):
-        raise ValueError("投射笼必须由低模同拓扑副本制作")
+        raise ValueError("投影ケージはローポリと同一トポロジの複製から作成すること")
     sc = bpy.context.scene
     engine,count = sc.render.engine,sc.cycles.samples
     image = _image(low.name+" "+kind,size,None)
@@ -127,12 +127,12 @@ def bake(low, sources, *, size, kind, margin=8, cage=None, extrusion=0., distanc
                 use_cage=bool(cage or extrusion),cage_object=cage.name if cage else "",cage_extrusion=extrusion,
                 uv_layer=low.data.uv_layers.active.name)
         if "FINISHED" not in result:
-            raise RuntimeError("烘焙失败")
+            raise RuntimeError("ベイクに失敗")
         pixels = np.empty(len(image.pixels),np.float32)
         image.pixels.foreach_get(pixels)
         rgb = pixels.reshape(-1,4)[:,:3]
         if not np.isfinite(rgb).all() or not np.any(rgb):
-            raise ValueError("烘焙图为空或无效，请检查射线和 UV")
+            raise ValueError("ベイク画像が空または無効。レイ設定と UV を確認すること")
         image.pack()
         image["range"] = [float(rgb.min()),float(rgb.max())]
         return image
@@ -149,13 +149,13 @@ def cloth(proxy, pins, colliders, *, first, last, quality=6, gap=.003, bending=.
           tension=15., damping=5., self_collision=False, garment=None):
     """Pins is {vertex:strength}. Simulate the coarse proxy and optionally bind a render mesh."""
     if first>=last or not pins or not 0<gap or proxy in colliders or garment==proxy:
-        raise ValueError("无效的布料参数")
+        raise ValueError("無効なクロスパラメータ")
     if any(m.type=="CLOTH" for m in proxy.modifiers):
-        raise ValueError("已有布料缓存，请先明确新的代理物体")
+        raise ValueError("既存のクロスキャッシュがある。新しいプロキシオブジェクトを明示すること")
     group = proxy.vertex_groups.new(name="Cloth pins")
     for i,w in pins.items():
         if not 0<=i<len(proxy.data.vertices) or not 0<=w<=1:
-            raise ValueError("固定点或权重无效")
+            raise ValueError("固定点またはウェイトが無効")
         group.add([i],w,"REPLACE")
     for ob in colliders:
         if not any(m.type=="COLLISION" for m in ob.modifiers):
@@ -175,14 +175,14 @@ def cloth(proxy, pins, colliders, *, first, last, quality=6, gap=.003, bending=.
         with active(garment):
             bpy.ops.object.surfacedeform_bind(modifier=m.name)
         if not m.is_bound:
-            raise RuntimeError("代理绑定失败")
+            raise RuntimeError("プロキシのバインドに失敗")
     return mod
 
 
 def cache_shapes(ob, first, last, *, warmup=None, step=1):
     """Stream sampled evaluated geometry into a new mesh with no live cloth or double skin."""
     if first>=last or step<1 or (warmup is not None and warmup>first):
-        raise ValueError("检查预滚和采样帧")
+        raise ValueError("プリロールとサンプリングフレームを確認すること")
     sc = bpy.context.scene
     old = sc.frame_current
     dst = prev = None
@@ -202,7 +202,7 @@ def cache_shapes(ob, first, last, *, warmup=None, step=1):
                 topology = [p.vertices[:] for p in data.polygons]
             with evaluated_mesh(current,graph) as mesh:
                 if len(data.vertices)!=len(mesh.vertices) or topology!=[p.vertices[:] for p in mesh.polygons]:
-                    raise ValueError("缓存期间拓扑发生变化")
+                    raise ValueError("キャッシュ中にトポロジが変化した")
                 key = dst.shape_key_add(name=f"Sample {frame}",from_mix=False)
                 rel = dst.matrix_world.inverted()@current.matrix_world
                 for v,out in zip(mesh.vertices,key.data):

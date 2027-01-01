@@ -25,24 +25,24 @@ def settings(data):
                 check_flow(value)
         elif key == "crossings":
             if type(value) is not list:
-                raise ValueError("crossings 需要交叠列表")
+                raise ValueError("crossings には交差リストが必要")
             for rule in value:
                 keys(rule, {"over","under","under_group","view","start","gap_mm","limit_mm"}, "crossings")
                 if ("under" in rule)==("under_group" in rule):
-                    raise ValueError("交叠需指定 under 或 under_group 其中一项")
+                    raise ValueError("交差ルールでは under と under_group のどちらか一方を指定すること")
                 target="under" if "under" in rule else "under_group"
                 if (rule.get("view") not in ("front", "back") or
                         not all(isinstance(rule.get(k),str) and rule[k] for k in ("over",target)) or
                         rule["over"] == rule.get("under")):
-                    raise ValueError("交叠需要不同的发束和 front / back 视图")
+                    raise ValueError("交差ルールには異なる髪束と front / back ビューが必要")
                 finite(rule.get("start",.60),"start",.18,.98)
                 finite(rule.get("gap_mm",.65),"gap_mm",0,25)
                 finite(rule.get("limit_mm",25.),"limit_mm",0,100)
         elif key=="cuts_mm":
             if not isinstance(value,dict):
-                raise ValueError("cuts_mm 以发束 ID 为键")
+                raise ValueError("cuts_mm は髪束 ID をキーとする辞書にすること")
             for name,mm in value.items():
-                finite(mm,name+" 直束长度",.5,5000)
+                finite(mm,name+" ストレート長",.5,5000)
         elif key in ("turn_start", "taper"):
             finite(value,key,.03,.9)
         elif key in ("overlap","face_width","curl_fork_scale"):
@@ -162,7 +162,7 @@ def _bend(strip, origin, directions, axis, roll):
     ds=-np.diff(strip.points[:,2])
     d=unit(directions)
     if (length(d)<.99).any():
-        raise ValueError(f"{strip.key} 的弯曲方向退化")
+        raise ValueError(f"{strip.key} の曲げ方向が退化している")
     p=origin+np.vstack((np.zeros(3),np.cumsum(d*ds[:,None],axis=0)))
     profile=strip.profile.copy()
     profile[:,3]=roll

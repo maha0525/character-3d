@@ -18,7 +18,7 @@ def custom(locks,**options):
     return document(dict(recipe={"style":"custom"},locks=locks,**options))
 
 
-@unittest.skipUnless(find_spec("PIL") and find_spec("scipy"),"原画识别需要 Pillow 和 SciPy")
+@unittest.skipUnless(find_spec("PIL") and find_spec("scipy"),"原画認識には Pillow と SciPy が必要")
 class HairReadingTests(unittest.TestCase):
     @staticmethod
     def drawing(over):
@@ -121,7 +121,7 @@ class HairDesignTests(unittest.TestCase):
                 np.testing.assert_array_equal(state[key].profile[:,:3],strip.profile[:,:3])
                 np.testing.assert_allclose(np.linalg.norm(np.diff(state[key].points,axis=0),axis=1),
                                            -np.diff(strip.points[:,2]),atol=1e-9)
-        with self.assertRaisesRegex(ValueError,"未启用"):
+        with self.assertRaisesRegex(ValueError,"有効化されていない"):
             Design(merge(spec,{"recipe":{"dress":{"cuts_mm":{"missing":150}}}}))
 
     def test_order_is_measured_after_bending(self):
@@ -147,7 +147,7 @@ class HairDesignTests(unittest.TestCase):
         missing=pair(cuts_mm={"R":3,"L":3})
         self.assertIsNone(missing.crossings[0]["measured_mm"])
         for failed in (flat,missing):
-            with self.assertRaisesRegex(ValueError,"未满足"):
+            with self.assertRaisesRegex(ValueError,"満たしていない"):
                 failed.require_valid()
 
     def test_profile_detects_a_blocked_side_view(self):
